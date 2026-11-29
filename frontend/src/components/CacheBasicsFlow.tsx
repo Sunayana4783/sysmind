@@ -230,7 +230,7 @@ function buildEdges(step: typeof STEPS[0]): Edge[] {
   ];
   return defs.map(def => {
     const on    = step.animatedEdges.includes(def.id);
-    const color = step.edgeColor?.[def.id] ?? C.border;
+    const color = (step.edgeColor as unknown as Record<string, string>)?.[def.id] ?? C.border;
     return {
       id: def.id, source: def.source, target: def.target,
       sourceHandle: def.sourceHandle,
@@ -253,8 +253,8 @@ function buildEdges(step: typeof STEPS[0]): Edge[] {
 // ── Main component ────────────────────────────────────────────────────────────
 const CacheBasicsFlow: React.FC = () => {
   const [stepIdx, setStepIdx]   = useState(0);
-  const [nodes, setNodes, onNodesChange] = useNodesState([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [paused, setPaused]     = useState(false);
 
   // React Flow's onNodeClick — receives the node object, id is node.id

@@ -130,8 +130,8 @@ interface HLDFlowProps { def: FlowDef; }
 
 const HLDFlow: React.FC<HLDFlowProps> = ({ def }) => {
   const [stepIdx, setStepIdx] = useState(0);
-  const [nodes, setNodes, onNodesChange] = useNodesState([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [paused, setPaused] = useState(false);
   const [mobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 600);
 
