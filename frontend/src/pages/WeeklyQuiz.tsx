@@ -442,10 +442,6 @@ export default function WeeklyQuiz() {
                 ))}
               </div>
 
-              {/* Fullscreen status */}
-              <div className={`wq-fs-status${isFullscreen ? ' wq-fs-status--ok' : ' wq-fs-status--warn'}`}>
-                {isFullscreen ? 'Fullscreen active' : 'Not in fullscreen'}
-              </div>
             </div>
           </div>
         )}
