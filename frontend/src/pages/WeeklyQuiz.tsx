@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import LearningNav from '../components/LearningNav';
@@ -34,14 +34,88 @@ export default function WeeklyQuiz() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [phase, setPhase] = useState<Phase>('loading');
-  const [quiz, setQuiz] = useState<QuizData | null>(null);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [current, setCurrent] = useState(0);
+  const [phase, setPhase]         = useState<Phase>('loading');
+  const [quiz, setQuiz]           = useState<QuizData | null>(null);
+  const [answers, setAnswers]     = useState<Record<number, string>>({});
+  const [current, setCurrent]     = useState(0);
   const [generating, setGenerating] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [resultId, setResultId] = useState('');
+  const [errorMsg, setErrorMsg]   = useState('');
+  const [resultId, setResultId]   = useState('');
 
+  // ── Fullscreen + flag state ───────────────────────────────────────────────
+  const [isFullscreen, setIsFullscreen]   = useState(false);
+  const [showFlagPopup, setShowFlagPopup] = useState(false);
+  const [flagCount, setFlagCount]         = useState(0);
+  const [flagged, setFlagged]             = useState(false);
+  const quizContainerRef = useRef<HTMLDivElement>(null);
+
+  // Enter fullscreen when quiz phase starts
+  useEffect(() => {
+    if (phase === 'quiz') {
+      enterFullscreen();
+    }
+  }, [phase]);
+
+  const enterFullscreen = async () => {
+    try {
+      const el = document.documentElement;
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if ((el as any).webkitRequestFullscreen) await (el as any).webkitRequestFullscreen();
+      setIsFullscreen(true);
+    } catch (_) {
+      setIsFullscreen(false);
+    }
+  };
+
+  const exitFullscreen = async () => {
+    try {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if ((document as any).webkitExitFullscreen) await (document as any).webkitExitFullscreen();
+    } catch (_) {}
+    setIsFullscreen(false);
+  };
+
+  // Detect fullscreen exit (ESC key or browser button)
+  useEffect(() => {
+    if (phase !== 'quiz') return;
+
+    const onFsChange = () => {
+      const inFs = !!(
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement
+      );
+      if (!inFs && isFullscreen) {
+        // User exited fullscreen — show flag popup
+        setIsFullscreen(false);
+        setShowFlagPopup(true);
+        setFlagCount(prev => prev + 1);
+        setFlagged(true);
+      }
+    };
+
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
+  }, [phase, isFullscreen]);
+
+  // Block visibility change (tab switch)
+  useEffect(() => {
+    if (phase !== 'quiz') return;
+    const onVisibility = () => {
+      if (document.hidden) {
+        setShowFlagPopup(true);
+        setFlagCount(prev => prev + 1);
+        setFlagged(true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [phase]);
+
+  // ── Quiz data ─────────────────────────────────────────────────────────────
   const fetchQuiz = useCallback(async () => {
     setPhase('loading');
     try {
@@ -86,6 +160,7 @@ export default function WeeklyQuiz() {
       return;
     }
     setPhase('submitting');
+    await exitFullscreen();
     try {
       const payload = quiz.questions.map(q => ({
         question_number: q.question_number,
@@ -100,9 +175,14 @@ export default function WeeklyQuiz() {
     }
   };
 
-  const answeredCount = Object.keys(answers).length;
+  // Return to fullscreen from flag popup
+  const handleReturnToQuiz = async () => {
+    setShowFlagPopup(false);
+    await enterFullscreen();
+  };
+
+  // ── Derived values ────────────────────────────────────────────────────────
   const totalQ = quiz?.questions.length ?? 0;
-  // Count only question numbers that actually exist in the quiz
   const answeredExisting = quiz
     ? quiz.questions.filter(q => !!answers[q.question_number]).length
     : 0;
@@ -111,7 +191,59 @@ export default function WeeklyQuiz() {
   const q = quiz?.questions[current];
 
   return (
-    <div className="learn-root">
+    <div className="learn-root" ref={quizContainerRef}>
+
+      {/* ── FLAG POPUP OVERLAY ───────────────────────────────────────────── */}
+      {showFlagPopup && (
+        <div className="wq-flag-overlay">
+          <div className="wq-flag-modal">
+            <div className="wq-flag-icon">
+              <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+                <circle cx="26" cy="26" r="26" fill="#FEE2E2"/>
+                <path d="M26 14v14" stroke="#DC2626" strokeWidth="3" strokeLinecap="round"/>
+                <circle cx="26" cy="34" r="2.5" fill="#DC2626"/>
+              </svg>
+            </div>
+            <h2 className="wq-flag-title">Suspicious Activity Detected</h2>
+            <p className="wq-flag-desc">
+              You exited fullscreen mode during the quiz.<br />
+              This has been recorded.
+            </p>
+            <div className="wq-flag-count">
+              Flag count: <strong>{flagCount}</strong>
+            </div>
+            <div className="wq-flag-actions">
+              <button className="wq-btn-primary" onClick={handleReturnToQuiz}>
+                Return to Quiz
+              </button>
+              <button className="wq-btn-outline" onClick={() => {
+                setShowFlagPopup(false);
+                navigate('/dashboard');
+              }}>
+                Exit Quiz
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── FULLSCREEN BAR (shows when not in fullscreen during quiz) ────── */}
+      {phase === 'quiz' && !isFullscreen && !showFlagPopup && (
+        <div className="wq-fs-bar">
+          <span>Quiz requires fullscreen mode</span>
+          <button className="wq-fs-btn" onClick={enterFullscreen}>
+            Enter Fullscreen
+          </button>
+        </div>
+      )}
+
+      {/* ── FLAG BADGE (top right during quiz) ──────────────────────────── */}
+      {phase === 'quiz' && flagged && (
+        <div className="wq-flag-badge">
+          Flagged ({flagCount})
+        </div>
+      )}
+
       <LearningNav />
       <div className="wq-page">
 
@@ -308,6 +440,11 @@ export default function WeeklyQuiz() {
                 {quiz.topics_covered.map(tp => (
                   <div key={tp} className="wq-topic-chip">{tp}</div>
                 ))}
+              </div>
+
+              {/* Fullscreen status */}
+              <div className={`wq-fs-status${isFullscreen ? ' wq-fs-status--ok' : ' wq-fs-status--warn'}`}>
+                {isFullscreen ? 'Fullscreen active' : 'Not in fullscreen'}
               </div>
             </div>
           </div>
