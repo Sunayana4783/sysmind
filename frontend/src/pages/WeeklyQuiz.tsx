@@ -435,12 +435,7 @@ export default function WeeklyQuiz() {
                 </div>
               </div>
 
-              <div className="wq-sidebar-card wq-topics-card">
-                <h3 className="wq-sidebar-title">Topics in this quiz</h3>
-                {quiz.topics_covered.map(tp => (
-                  <div key={tp} className="wq-topic-chip">{tp}</div>
-                ))}
-              </div>
+
 
             </div>
           </div>
