@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import LearningNav from '../components/LearningNav';
+import api from '../services/api';
 import '../styles/learning-theme.css';
 import './Dashboard.css';
 
@@ -89,9 +90,49 @@ const ConceptRow = ({ title }: { title: string }) => (
 );
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
+// HLD: 14 topics × 10 content modules = 140 total content modules
+const HLD_TOTAL_MODULES = 140;
+
+const HLD_SLUGS = [
+  'caching','system-architecture','scalability','load-balancing',
+  'database-design','microservices','api-gateway','message-queues',
+  'cdn','distributed-systems','reliability-patterns',
+  'estimation-capacity','realtime-streaming','observability-slos',
+];
+
 const Dashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+
+  const [hldCompleted, setHldCompleted] = useState(0);
+  const [loadingProgress, setLoadingProgress] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const fetchProgress = async () => {
+      try {
+        // Fetch progress for all 14 HLD topics in parallel
+        const results = await Promise.all(
+          HLD_SLUGS.map(slug =>
+            api.get<{ completedModuleIds: string[] }>(`/learning/topics/${slug}/progress`)
+              .then(r => r.data.completedModuleIds.length)
+              .catch(() => 0)
+          )
+        );
+        if (!cancelled) {
+          setHldCompleted(results.reduce((a, b) => a + b, 0));
+        }
+      } catch (_) {}
+      if (!cancelled) setLoadingProgress(false);
+    };
+    fetchProgress();
+    return () => { cancelled = true; };
+  }, []);
+
+  // HLD % = completed content modules / 140
+  const hldPct   = Math.round((hldCompleted / HLD_TOTAL_MODULES) * 100);
+  const lldPct   = 0; // LLD not built yet
+  const overallPct = Math.round((hldPct + lldPct) / 2);
 
   const concepts = [
     'System Design Fundamentals & NFRs',
@@ -110,7 +151,7 @@ const Dashboard = () => {
           <div className="db-welcome">
             <h1 className="db-title">Welcome back, {user?.username}</h1>
             <p className="db-meta">
-              <span className="db-concepts-link">0 concepts mastered</span>
+              <span className="db-concepts-link">{hldCompleted}/{HLD_TOTAL_MODULES} HLD modules completed</span>
               &nbsp;·&nbsp; Phase: <strong>Foundation</strong>
             </p>
           </div>
@@ -123,9 +164,9 @@ const Dashboard = () => {
 
         {/* ── Stats row ────────────────────────────────────────────────── */}
         <section className="db-stats" aria-label="Progress stats">
-          <StatCard label="LLD Progress" value="0%" icon="▣" />
-          <StatCard label="HLD Progress" value="0%" icon="◈" />
-          <StatCard label="Overall"      value="0%" icon="⊕" />
+          <StatCard label="LLD Progress" value={`${lldPct}%`}     icon="▣" />
+          <StatCard label="HLD Progress" value={loadingProgress ? '...' : `${hldPct}%`} icon="◈" />
+          <StatCard label="Overall"      value={loadingProgress ? '...' : `${overallPct}%`} icon="⊕" />
         </section>
 
         {/* ── Weekly Assessment card ───────────────────────────────────── */}
