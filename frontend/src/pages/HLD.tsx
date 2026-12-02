@@ -49,9 +49,6 @@ const HLD = () => {
         <header className="hld-page__header">
           <div className="hld-page__badge">High Level Design</div>
           <h1 className="hld-page__title">HLD Topics</h1>
-          <p className="hld-page__subtitle">
-            Start with <strong>Caching</strong> - the first topic. Work through all 14 topics to master HLD.
-          </p>
         </header>
 
         <div className="hld-topics">
