@@ -7,15 +7,15 @@ import '../styles/learning-theme.css';
 import './Dashboard.css';
 
 // ── Radar chart (SVG, purple) ─────────────────────────────────────────────────
-const RadarChart = () => {
+const RadarChart = ({ hld = 0, lld = 0, overall = 0 }: { hld?: number; lld?: number; overall?: number }) => {
   const size = 160;
   const center = size / 2;
   const radius = 55;
 
   const axes = [
-    { label: 'LLD', angle: -90 },
-    { label: 'HLD', angle: 30 },
-    { label: 'Overall', angle: 150 },
+    { label: 'LLD',     angle: -90,  value: lld     },
+    { label: 'HLD',     angle: 30,   value: hld     },
+    { label: 'Overall', angle: 150,  value: overall },
   ];
 
   const toXY = (angle: number, r: number) => ({
@@ -27,6 +27,10 @@ const RadarChart = () => {
     const points = axes.map((a) => toXY(a.angle, radius * scale));
     return points.map((p) => `${p.x},${p.y}`).join(' ');
   });
+
+  // Data polygon — scale each axis by its % value
+  const dataPoints = axes.map((a) => toXY(a.angle, radius * (a.value / 100)));
+  const dataPolygon = dataPoints.map((p) => `${p.x},${p.y}`).join(' ');
 
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-label="Mastery radar chart">
@@ -40,12 +44,17 @@ const RadarChart = () => {
             stroke="rgba(124,92,252,0.28)" strokeWidth="1" />
         );
       })}
+      {/* Data polygon */}
       <polygon
-        points={axes.map((a) => `${center},${center}`).join(' ')}
-        fill="rgba(124,92,252,0.12)"
+        points={dataPolygon}
+        fill="rgba(124,92,252,0.22)"
         stroke="#7C5CFC"
-        strokeWidth="1.5"
+        strokeWidth="2"
       />
+      {/* Data points */}
+      {dataPoints.map((p, i) => (
+        <circle key={i} cx={p.x} cy={p.y} r="3.5" fill="#7C5CFC" />
+      ))}
       {axes.map((a) => {
         const pos = toXY(a.angle, radius + 14);
         return (
@@ -194,7 +203,7 @@ const Dashboard = () => {
           <div className="db-card db-card--radar">
             <h3 className="db-card__title">Mastery Overview</h3>
             <div className="db-card__radar">
-              <RadarChart />
+              <RadarChart hld={hldPct} lld={lldPct} overall={overallPct} />
             </div>
           </div>
 
