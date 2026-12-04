@@ -6,6 +6,13 @@ import { aiApi } from '../services/api';
 import '../styles/learning-theme.css';
 import './WeeklyQuiz.css';
 
+// ── Keep AI backend warm (ping every 8 min to prevent Render cold start) ──────
+const AI_BASE = import.meta.env.VITE_AI_API_URL || 'http://localhost:8000';
+const pingBackend = () => fetch(`${AI_BASE}/ping`).catch(() => {});
+// Ping immediately on import, then every 8 minutes
+pingBackend();
+setInterval(pingBackend, 8 * 60 * 1000);
+
 interface MCQOption { key: string; text: string; }
 interface Question {
   question_number: number;
@@ -269,7 +276,6 @@ export default function WeeklyQuiz() {
             <p className="wq-hint">Loading your quiz...</p>
           </div>
         )}
-
         {/* ── NO QUIZ ── */}
         {phase === 'no_quiz' && (
           <div className="wq-empty-card">
@@ -293,6 +299,12 @@ export default function WeeklyQuiz() {
                 <><span className="wq-btn-spinner" /> Generating with AI...</>
               ) : 'Generate My Weekly Quiz'}
             </button>
+            {generating && (
+              <p className="wq-gen-note">
+                AI is generating 20 personalised questions from your completed topics.<br/>
+                This takes about 30–60 seconds. Please wait...
+              </p>
+            )}
             {errorMsg && <p className="wq-error">{errorMsg}</p>}
           </div>
         )}

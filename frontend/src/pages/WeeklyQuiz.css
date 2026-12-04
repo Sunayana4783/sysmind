@@ -501,3 +501,13 @@
   justify-content: center;
   flex-wrap: wrap;
 }
+
+/* ── Generation note ─────────────────────────────────────────────────────── */
+.wq-gen-note {
+  margin-top: 0.875rem;
+  font-size: 0.82rem;
+  color: var(--l-text-sec);
+  line-height: 1.6;
+  text-align: center;
+  max-width: 340px;
+}

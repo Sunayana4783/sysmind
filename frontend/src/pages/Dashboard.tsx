@@ -6,6 +6,10 @@ import api from '../services/api';
 import '../styles/learning-theme.css';
 import './Dashboard.css';
 
+// ── Keep AI backend warm — ping on dashboard load ─────────────────────────────
+const AI_BASE = import.meta.env.VITE_AI_API_URL || 'http://localhost:8000';
+const warmAiBackend = () => fetch(`${AI_BASE}/ping`).catch(() => {});
+
 // ── Radar chart (SVG, purple) ─────────────────────────────────────────────────
 const RadarChart = ({ hld = 0, lld = 0, overall = 0 }: { hld?: number; lld?: number; overall?: number }) => {
   const size = 160;
@@ -117,6 +121,8 @@ const Dashboard = () => {
   const [loadingProgress, setLoadingProgress] = useState(true);
 
   useEffect(() => {
+    // Warm up AI backend in background while user is on dashboard
+    warmAiBackend();
     let cancelled = false;
     const fetchProgress = async () => {
       try {

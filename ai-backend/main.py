@@ -96,6 +96,12 @@ async def health_check():
     return {"status": "ok", "database": db_status}
 
 
+@app.get("/ping")
+async def ping():
+    """Lightweight keep-alive endpoint — no DB call, responds instantly."""
+    return {"pong": True}
+
+
 @app.get("/debug/topics/{user_id_param}")
 async def debug_topics(user_id_param: str):
     from app.agents import agent1_history
