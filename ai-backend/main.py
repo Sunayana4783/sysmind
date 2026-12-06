@@ -49,14 +49,32 @@ async def scheduled_weekly_generation():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Self-ping job — keeps Render free tier warm by hitting /ping every 10 min
+    async def self_ping():
+        import httpx
+        try:
+            port = int(os.getenv("PORT", 8000))
+            async with httpx.AsyncClient() as client:
+                await client.get(f"http://localhost:{port}/ping", timeout=5)
+        except Exception:
+            pass
+
     scheduler.add_job(
         scheduled_weekly_generation,
         CronTrigger(day_of_week="sat", hour=0, minute=5, timezone="Asia/Kolkata"),
         id="weekly_quiz",
         replace_existing=True,
     )
+    scheduler.add_job(
+        self_ping,
+        "interval",
+        minutes=10,
+        id="self_ping",
+        replace_existing=True,
+    )
     scheduler.start()
     print("[Scheduler] Weekly quiz job scheduled: Saturday 12:05 AM IST")
+    print("[Scheduler] Self-ping job: every 10 minutes")
     yield
     scheduler.shutdown()
 

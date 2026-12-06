@@ -6,11 +6,9 @@ import { aiApi } from '../services/api';
 import '../styles/learning-theme.css';
 import './WeeklyQuiz.css';
 
-// ── Keep AI backend warm (ping every 8 min to prevent Render cold start) ──────
+// ── Keep AI backend warm — ping every 8 min from quiz page ───────────────────
 const AI_BASE = import.meta.env.VITE_AI_API_URL || 'http://localhost:8000';
 const pingBackend = () => fetch(`${AI_BASE}/ping`).catch(() => {});
-// Ping immediately on import, then every 8 minutes
-pingBackend();
 setInterval(pingBackend, 8 * 60 * 1000);
 
 interface MCQOption { key: string; text: string; }
