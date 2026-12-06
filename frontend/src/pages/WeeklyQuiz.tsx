@@ -121,13 +121,29 @@ export default function WeeklyQuiz() {
   }, [phase]);
 
   // ── Quiz data ─────────────────────────────────────────────────────────────
+  const [retryCount, setRetryCount] = useState(0);
+  const [waking, setWaking]         = useState(false);
+
   const fetchQuiz = useCallback(async () => {
     setPhase('loading');
     try {
       const data = await aiApi.getCurrentQuiz();
+      setWaking(false);
+      setRetryCount(0);
       setQuiz(data);
       setPhase(data.already_submitted ? 'submitted' : 'quiz');
     } catch (err: any) {
+      const isNetwork = err?.message?.toLowerCase().includes('network') ||
+                        err?.message?.toLowerCase().includes('failed to fetch') ||
+                        err?.status === 0;
+      if (isNetwork && retryCount < 4) {
+        // Backend is waking up — retry automatically after 15s
+        setWaking(true);
+        setRetryCount(r => r + 1);
+        setTimeout(() => fetchQuiz(), 15000);
+        return;
+      }
+      setWaking(false);
       if (err?.status === 404 || err?.message?.includes('404')) {
         setPhase('no_quiz');
       } else {
@@ -142,15 +158,28 @@ export default function WeeklyQuiz() {
   const handleGenerate = async () => {
     setGenerating(true);
     setErrorMsg('');
-    try {
-      await aiApi.generateQuiz();
-      await fetchQuiz();
-    } catch (err: any) {
-      setErrorMsg(err?.detail || err?.message || 'Failed to generate quiz. Make sure you have completed topics this week.');
-      setPhase('error');
-    } finally {
-      setGenerating(false);
+    // Retry up to 4 times on network error (backend waking up)
+    for (let attempt = 0; attempt <= 4; attempt++) {
+      try {
+        await aiApi.generateQuiz();
+        await fetchQuiz();
+        setGenerating(false);
+        return;
+      } catch (err: any) {
+        const isNetwork = err?.message?.toLowerCase().includes('network') ||
+                          err?.message?.toLowerCase().includes('failed to fetch') ||
+                          err?.status === 0;
+        if (isNetwork && attempt < 4) {
+          // Wait 15s and retry
+          await new Promise(r => setTimeout(r, 15000));
+          continue;
+        }
+        setErrorMsg(err?.detail || err?.message || 'Failed to generate quiz. Make sure you have completed topics this week.');
+        setPhase('error');
+        break;
+      }
     }
+    setGenerating(false);
   };
 
   const handleSelect = (qNum: number, key: string) => {
@@ -267,11 +296,25 @@ export default function WeeklyQuiz() {
           )}
         </div>
 
-        {/* ── LOADING ── */}
+        {/* ── LOADING / WAKING ── */}
         {phase === 'loading' && (
           <div className="wq-center">
             <div className="wq-spinner" />
-            <p className="wq-hint">Loading your quiz...</p>
+            {waking ? (
+              <>
+                <p className="wq-hint" style={{ fontWeight: 700, color: '#7C5CFC' }}>
+                  Starting AI server...
+                </p>
+                <p className="wq-hint" style={{ fontSize: '0.82rem', marginTop: '-0.5rem' }}>
+                  This takes up to 60 seconds on first load. Please wait.
+                </p>
+                <div className="wq-wake-dots">
+                  <span /><span /><span />
+                </div>
+              </>
+            ) : (
+              <p className="wq-hint">Loading your quiz...</p>
+            )}
           </div>
         )}
         {/* ── NO QUIZ ── */}
