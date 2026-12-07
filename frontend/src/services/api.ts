@@ -154,20 +154,24 @@ aiAxios.interceptors.response.use(
 );
 
 export const aiApi = {
-  generateQuiz:   () =>
-    aiAxios.post('/api/assessment/generate'),
+  generateQuiz: (): Promise<{ message: string; assessment_id: string; topics_covered: string[]; question_count: number }> =>
+    aiAxios.post('/api/assessment/generate') as any,
 
-  adminTrigger:   () =>
-    aiAxios.post('/api/assessment/admin/trigger'),
+  adminTrigger: (): Promise<{ message: string; assessment_id: string }> =>
+    aiAxios.post('/api/assessment/admin/trigger') as any,
 
-  getCurrentQuiz: () =>
-    aiAxios.get('/api/assessment/current'),
+  getCurrentQuiz: (): Promise<{ assessment_id: string; week_start: string; week_end: string; topics_covered: string[]; questions: { question_number: number; question_text: string; options: { key: string; text: string }[]; difficulty: string; topic_title: string; question_type: string }[]; already_submitted: boolean }> =>
+    aiAxios.get('/api/assessment/current') as any,
 
-  submitQuiz: (assessmentId: string, answers: { question_number: number; selected_answer: string }[]) =>
-    aiAxios.post(`/api/assessment/submit/${assessmentId}`, { answers }),
+  submitQuiz: (assessmentId: string, answers: { question_number: number; selected_answer: string }[]): Promise<{ result_id: string; score_percent: number; correct_count: number; total_questions: number; grade: string }> =>
+    aiAxios.post(`/api/assessment/submit/${assessmentId}`, { answers }) as any,
 
-  getResults: (resultId: string) =>
-    aiAxios.get(`/api/assessment/results/${resultId}`),
+  getResults: (resultId: string): Promise<any> =>
+    aiAxios.get(`/api/assessment/results/${resultId}`) as any,
+
+  getHistory: (): Promise<any[]> =>
+    aiAxios.get('/api/assessment/history') as any,
+};
 
   getHistory: () =>
     aiAxios.get('/api/assessment/history'),
