@@ -173,8 +173,4 @@ export const aiApi = {
     aiAxios.get('/api/assessment/history') as any,
 };
 
-  getHistory: () =>
-    aiAxios.get('/api/assessment/history'),
-};
-
 export default api;
