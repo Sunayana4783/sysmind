@@ -6,6 +6,7 @@ import { systemArchFlowMap } from '../components/flows/systemArchFlows';
 import { learningAPI, quizAPI, activityAPI, type LearningModule, type QuizData, type QuizResult } from '../services/api';
 import '../styles/learning-theme.css';
 import './SystemArchitecture.css';
+import { useModuleResume } from '../hooks/useModuleResume';
 import './Modules.css';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -582,7 +583,8 @@ const SystemArchitecture = () => {
   const [completing, setCompleting] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(true);
   const [error, setError] = useState('');
-  const [quizActive, setQuizActive] = useState(false); // true while quiz is in progress
+  const [quizActive, setQuizActive] = useState(false);
+  const { saveIdx, getSavedIdx } = useModuleResume('system-architecture'); // true while quiz is in progress
 
   useEffect(() => {
     const init = async () => {
@@ -593,6 +595,9 @@ const SystemArchitecture = () => {
         ]);
         setModules(modRes.data.modules);
         setCompletedIds(new Set(progRes.data.completedModuleIds));
+        const _mods = modRes.data.modules;
+        const _done = new Set<string>(progRes.data.completedModuleIds);
+        setSelectedIdx(getSavedIdx(_done, _mods));
         activityAPI.log().catch(() => {});
       } catch (e: unknown) {
         setError(e instanceof Error ? e.message : 'Failed to load content');
@@ -623,7 +628,7 @@ const SystemArchitecture = () => {
       // Auto-advance to next module
       const nextIdx = selectedIdx + 1;
       if (nextIdx < modules.length) {
-        setTimeout(() => setSelectedIdx(nextIdx), 400);
+        setTimeout(() => { setSelectedIdx(nextIdx); saveIdx(nextIdx); }, 400);
       }
     } catch (e: unknown) {
       console.error(e);
@@ -635,7 +640,7 @@ const SystemArchitecture = () => {
   const handleNextModule = () => {
     const nextIdx = selectedIdx + 1;
     if (nextIdx < modules.length && !isLocked(nextIdx)) {
-      setSelectedIdx(nextIdx);
+      setSelectedIdx(nextIdx); saveIdx(nextIdx);
     }
   };
 
@@ -692,7 +697,7 @@ const SystemArchitecture = () => {
                     <li key={m._id}>
                       <button
                         className={`caching-sidebar__item${selectedIdx === idx ? ' caching-sidebar__item--active' : ''}${locked || quizActive ? ' caching-sidebar__item--locked' : ''}`}
-                        onClick={() => !locked && !quizActive && setSelectedIdx(idx)}
+                        onClick={() => !locked && !quizActive && (setSelectedIdx(idx), saveIdx(idx))}
                         title={quizActive ? 'Quiz in progress - complete or submit first' : locked ? 'Complete previous modules first' : ''}
                       >
                         <span className="caching-sidebar__label">{m.title}</span>
@@ -754,4 +759,7 @@ const SystemArchitecture = () => {
 };
 
 export default SystemArchitecture;
+
+
+
 
