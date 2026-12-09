@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import LearningNav from '../components/LearningNav';
-import api from '../services/api';
+import api, { activityAPI } from '../services/api';
 import '../styles/learning-theme.css';
 import './Dashboard.css';
 
@@ -117,22 +117,33 @@ const Dashboard = () => {
 
   const [hldCompleted, setHldCompleted] = useState(0);
   const [loadingProgress, setLoadingProgress] = useState(true);
+  const [streak, setStreak]               = useState(0);
+  const [longestStreak, setLongestStreak] = useState(0);
+  const [totalActivities, setTotalActivities] = useState(0);
 
   useEffect(() => {
     // Warm up AI backend in background while user is on dashboard (via main.tsx ping)
     let cancelled = false;
     const fetchProgress = async () => {
       try {
-        // Fetch progress for all 14 HLD topics in parallel
-        const results = await Promise.all(
-          HLD_SLUGS.map(slug =>
-            api.get<{ completedModuleIds: string[] }>(`/learning/topics/${slug}/progress`)
-              .then(r => r.data.completedModuleIds.length)
-              .catch(() => 0)
-          )
-        );
+        // Fetch HLD progress + streak in parallel
+        const [results, streakRes] = await Promise.all([
+          Promise.all(
+            HLD_SLUGS.map(slug =>
+              api.get<{ completedModuleIds: string[] }>(`/learning/topics/${slug}/progress`)
+                .then(r => r.data.completedModuleIds.length)
+                .catch(() => 0)
+            )
+          ),
+          activityAPI.getStreak().catch(() => null),
+        ]);
         if (!cancelled) {
           setHldCompleted(results.reduce((a, b) => a + b, 0));
+          if (streakRes) {
+            setStreak(streakRes.data.currentStreak);
+            setLongestStreak(streakRes.data.longestStreak);
+            setTotalActivities(streakRes.data.total);
+          }
         }
       } catch (_) {}
       if (!cancelled) setLoadingProgress(false);
@@ -179,6 +190,43 @@ const Dashboard = () => {
           <StatCard label="LLD Progress" value={`${lldPct}%`}     icon="▣" />
           <StatCard label="HLD Progress" value={loadingProgress ? '...' : `${hldPct}%`} icon="◈" />
           <StatCard label="Overall"      value={loadingProgress ? '...' : `${overallPct}%`} icon="⊕" />
+        </section>
+
+        {/* ── Streak banner ─────────────────────────────────────────────── */}
+        <section className="db-streak-banner" aria-label="Learning streak">
+          <div className="db-streak-main">
+            <div className="db-streak-flame">
+              <svg width="32" height="38" viewBox="0 0 32 38" fill="none">
+                <path d="M16 2C16 2 22 10 22 17C22 20.3 20.1 22.5 18 24C18.5 21.5 17 19 15 18C15 21 12 23 12 26C12 28.5 13.5 30.5 16 31C10.5 31 6 27.3 6 22C6 15 12 8 16 2Z" fill="#F97316"/>
+                <path d="M16 14C16 14 19 19 19 22C19 24.2 17.7 25.5 16 26C16.3 24.5 15 23 14 22C14 24 12.5 25 12.5 26.5C12.5 28 13.5 29 15 29.5C12 29 10 27 10 24.5C10 20 13 16 16 14Z" fill="#FBBF24"/>
+                <circle cx="16" cy="29" r="4" fill="#FEF3C7" opacity="0.6"/>
+              </svg>
+            </div>
+            <div className="db-streak-info">
+              <span className="db-streak-number">{streak}</span>
+              <span className="db-streak-label">
+                {streak === 1 ? 'day streak' : 'day streak'}
+                {streak >= 7 && <span className="db-streak-badge">On fire!</span>}
+                {streak >= 30 && <span className="db-streak-badge db-streak-badge--gold">Legend!</span>}
+              </span>
+            </div>
+          </div>
+          <div className="db-streak-stats">
+            <div className="db-streak-stat">
+              <span className="db-streak-stat__val">{longestStreak}</span>
+              <span className="db-streak-stat__lbl">Best streak</span>
+            </div>
+            <div className="db-streak-divider" />
+            <div className="db-streak-stat">
+              <span className="db-streak-stat__val">{totalActivities}</span>
+              <span className="db-streak-stat__lbl">Total activities</span>
+            </div>
+            <div className="db-streak-divider" />
+            <div className="db-streak-stat">
+              <span className="db-streak-stat__val">{hldCompleted}</span>
+              <span className="db-streak-stat__lbl">Modules done</span>
+            </div>
+          </div>
         </section>
 
         {/* ── Weekly Assessment card ───────────────────────────────────── */}

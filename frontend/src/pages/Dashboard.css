@@ -292,3 +292,111 @@
 }
 .db-weekly-btn:hover  { background: var(--l-primary-h); }
 .db-weekly-btn:active { transform: scale(0.97); }
+
+/* ── Streak banner ───────────────────────────────────────────────────────── */
+.db-streak-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  background: linear-gradient(135deg, #FFF7ED 0%, #FFFBEB 100%);
+  border: 1.5px solid #FED7AA;
+  border-radius: 16px;
+  padding: 1.1rem 1.5rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.db-streak-main {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.db-streak-flame {
+  width: 52px; height: 52px;
+  background: white;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 10px rgba(249,115,22,0.2);
+  flex-shrink: 0;
+}
+
+.db-streak-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.db-streak-number {
+  font-size: 2.4rem;
+  font-weight: 900;
+  color: #EA580C;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.db-streak-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #92400E;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.db-streak-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: #FEF3C7;
+  color: #B45309;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid #FDE68A;
+}
+
+.db-streak-badge--gold {
+  background: #FEF9C3;
+  color: #854D0E;
+  border-color: #FEF08A;
+}
+
+.db-streak-stats {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.db-streak-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.db-streak-stat__val {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--l-text);
+  line-height: 1;
+}
+
+.db-streak-stat__lbl {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--l-text-sec);
+  white-space: nowrap;
+}
+
+.db-streak-divider {
+  width: 1px;
+  height: 36px;
+  background: #FED7AA;
+}
+
+@media (max-width: 600px) {
+  .db-streak-banner { flex-direction: column; align-items: flex-start; }
+  .db-streak-stats  { width: 100%; justify-content: space-around; }
+}
