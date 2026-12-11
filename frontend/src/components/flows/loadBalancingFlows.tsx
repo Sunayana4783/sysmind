@@ -180,14 +180,38 @@ export const sessionPersistenceDef: FlowDef = {
     { id:'lb-s2', source:'lb',  target:'s2', label:'problem!',sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
     { id:'s1-r',  source:'s1',  target:'red',label:'store',   sourceHandle:'bottom', targetHandle:'top',     type:'smoothstep' },
     { id:'s2-r',  source:'s2',  target:'red',label:'fetch',   sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
-    { id:'lb-r',  source:'lb',  target:'red',label:'any srvr',sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+    { id:'lb-r',  source:'lb',  target:'red',label:'any srvr',sourceHandle:'bottom', targetHandle:'right-t', type:'smoothstep' },
   ],
   steps: [
     { label:'Session Problem', description:'User adds items to cart — session is on Server 1. Next request goes to S2 — cart is gone!', activeNodes:['usr','lb','s2'], animatedEdges:['u-lb','lb-s2'], edgeColor:{'u-lb':C.orange,'lb-s2':C.red}, nodeOverride:{'s2':{miss:true}} },
     { label:'Sticky Sessions (Cookie)', description:'LB uses a session cookie to always send same user to same server', activeNodes:['usr','lb','s1'], animatedEdges:['u-lb','lb-s1'], edgeColor:{'u-lb':C.primary,'lb-s1':C.primary} },
-    { label:'Sticky Sessions Downsides', description:'If S1 goes down, all its session users lose their state — also uneven load distribution', activeNodes:['lb','s1'], animatedEdges:[], edgeColor:{}, nodeOverride:{'s1':{warn:true}} },
+    { label:'Sticky Sessions Downsides', description:'If S1 goes down, all its session users lose their state — also causes uneven load distribution', activeNodes:['lb','s1'], animatedEdges:[], edgeColor:{}, nodeOverride:{'s1':{warn:true}} },
     { label:'Better: External Session Store', description:'Store sessions in Redis — any server can serve any user, no stickiness needed', activeNodes:['s1','s2','red'], animatedEdges:['s1-r','s2-r'], edgeColor:{'s1-r':C.blue,'s2-r':C.blue} },
     { label:'Stateless with Shared Store', description:'LB routes freely — sessions always available from Redis regardless of which server responds', activeNodes:['lb','red'], animatedEdges:['lb-r'], edgeColor:{'lb-r':C.blue} },
+  ],
+};
+
+export const lbInPracticeDef: FlowDef = {
+  nodes: [
+    { id:'cl',  label:'Client',     sublabel:'Global users',     icon:(a)=>usr(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),     position:{x:20,y:170},  mobilePosition:{x:10,y:170} },
+    { id:'dns', label:'DNS LB',     sublabel:'GeoDNS routing',  icon:(a)=>box(a?C.blue:'#93c5fd', a?C.blueBg:'#eff6ff', 'DNS'),  position:{x:220,y:170}, mobilePosition:{x:150,y:170} },
+    { id:'l7',  label:'L7 LB',      sublabel:'AWS ALB / Nginx', icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','L7'),  position:{x:390,y:60},  mobilePosition:{x:270,y:60} },
+    { id:'red', label:'Redis',      sublabel:'Sessions',        icon:(a)=>box(a?C.blue:'#93c5fd', a?C.blueBg:'#eff6ff','RDS'),   position:{x:390,y:280}, mobilePosition:{x:270,y:280} },
+    { id:'pool',label:'Server Pool',sublabel:'Auto-scaled',     icon:(a)=>srv(a?C.green:'#86efac',a?C.greenBg:'#f0fff4'),         position:{x:560,y:170}, mobilePosition:{x:390,y:170} },
+  ],
+  edges: [
+    { id:'cl-d', source:'cl',  target:'dns',label:'request',   sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+    { id:'d-l7', source:'dns', target:'l7', label:'nearest DC',sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
+    { id:'l7-p', source:'l7',  target:'pool',label:'route',    sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+    { id:'p-r',  source:'pool',target:'red', label:'session',  sourceHandle:'bottom', targetHandle:'right-t', type:'smoothstep' },
+    { id:'d-r',  source:'dns', target:'red', label:'fallback', sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+  ],
+  steps: [
+    { label:'GeoDNS Routes to Nearest DC', description:'DNS resolves to the data center closest to the user — first level of load distribution', activeNodes:['cl','dns'], animatedEdges:['cl-d'], edgeColor:{'cl-d':C.primary} },
+    { label:'L7 LB Within Data Center', description:'ALB/Nginx distributes requests across server pool — path-based routing, health checks', activeNodes:['dns','l7'], animatedEdges:['d-l7'], edgeColor:{'d-l7':C.orange} },
+    { label:'Auto-Scaled Server Pool', description:'Servers scale in/out based on CPU — LB automatically detects new instances via service discovery', activeNodes:['l7','pool'], animatedEdges:['l7-p'], edgeColor:{'l7-p':C.green} },
+    { label:'Stateless Servers + Redis', description:'All servers share Redis for sessions — any server handles any request, scale freely', activeNodes:['pool','red'], animatedEdges:['p-r'], edgeColor:{'p-r':C.blue} },
+    { label:'Production Stack', description:'GeoDNS → Regional L7 LB → Auto-scaled pool → Redis sessions — the standard real-world pattern', activeNodes:['cl','dns','l7','pool','red'], animatedEdges:['cl-d','d-l7','l7-p','p-r'], edgeColor:{'cl-d':C.primary,'d-l7':C.orange,'l7-p':C.green,'p-r':C.blue} },
   ],
 };
 
@@ -224,4 +248,5 @@ export const loadBalancingFlowMap: Record<string, FlowDef> = {
   'Health Checks and Automatic Failover': healthChecksDef,
   'Session Persistence (Sticky Sessions)':sessionPersistenceDef,
   'High Availability and Redundancy':     haRedundancyDef,
+  'Load Balancing in Practice':           lbInPracticeDef,
 };

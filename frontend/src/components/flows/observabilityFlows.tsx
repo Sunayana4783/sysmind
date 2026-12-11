@@ -3,6 +3,7 @@ import { C, type FlowDef } from '../HLDFlow';
 
 const box = (c: string, bg: string, t: string) => <svg width="32" height="28" viewBox="0 0 48 40" fill="none"><rect x="4" y="4" width="40" height="32" rx="6" fill={bg} stroke={c} strokeWidth="2"/><text x="24" y="24" textAnchor="middle" fontSize="9" fontWeight="700" fill={c}>{t}</text></svg>;
 const srv = (c: string, bg: string) => <svg width="32" height="32" viewBox="0 0 48 48" fill="none"><rect x="4" y="8" width="40" height="10" rx="3" fill={c} stroke={c} strokeWidth="1.5"/><rect x="4" y="22" width="40" height="10" rx="3" fill={bg} stroke={c} strokeWidth="1.5"/><rect x="4" y="36" width="40" height="10" rx="3" fill={bg} stroke={c} strokeWidth="1.5"/><circle cx="36" cy="13" r="2" fill="white"/></svg>;
+const cyl = (c: string, bg: string) => <svg width="32" height="36" viewBox="0 0 44 52" fill="none"><ellipse cx="22" cy="10" rx="18" ry="6" fill={c} stroke={c} strokeWidth="2"/><rect x="4" y="10" width="36" height="28" fill={bg} stroke={c} strokeWidth="2"/><ellipse cx="22" cy="38" rx="18" ry="6" fill={bg} stroke={c} strokeWidth="2"/></svg>;
 
 export const obsFundamentalsDef: FlowDef = {
   nodes: [
@@ -93,13 +94,81 @@ export const slosDef: FlowDef = {
   ],
 };
 
+export const loggingManagementDef: FlowDef = {
+  nodes: [
+    { id:'svc',  label:'Service',     sublabel:'Emits logs',       icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),     position:{x:20,y:170},  mobilePosition:{x:10,y:170} },
+    { id:'col',  label:'Collector',   sublabel:'Fluentd/Logstash', icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','COL'), position:{x:230,y:170}, mobilePosition:{x:160,y:170} },
+    { id:'es',   label:'Elasticsearch',sublabel:'Index + search',  icon:(a)=>cyl(a?C.blue:'#93c5fd',  a?C.blueBg:'#eff6ff'),         position:{x:430,y:60},  mobilePosition:{x:300,y:60} },
+    { id:'kb',   label:'Kibana',      sublabel:'Query + dashboards',icon:(a)=>box(a?C.green:'#86efac',a?C.greenBg:'#f0fff4','KB'),   position:{x:430,y:280}, mobilePosition:{x:300,y:280} },
+  ],
+  edges: [
+    { id:'s-c',  source:'svc', target:'col', label:'structured JSON', sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+    { id:'c-es', source:'col', target:'es',  label:'index',           sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
+    { id:'c-kb', source:'col', target:'kb',  label:'forward',         sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+    { id:'es-kb',source:'es',  target:'kb',  label:'query',           sourceHandle:'bottom', targetHandle:'top',     type:'smoothstep' },
+  ],
+  steps: [
+    { label:'Structured Logging', description:'Log as JSON not plain text — machine-parseable: {"level":"error","msg":"DB timeout","userId":"123"}', activeNodes:['svc','col'], animatedEdges:['s-c'], edgeColor:{'s-c':C.primary} },
+    { label:'Log Collector', description:'Fluentd/Logstash collects logs from all service instances — buffers and forwards reliably', activeNodes:['svc','col'], animatedEdges:['s-c'], edgeColor:{'s-c':C.orange} },
+    { label:'Elasticsearch Indexes', description:'Full-text search index — query logs by time range, error level, user ID, trace ID', activeNodes:['col','es'], animatedEdges:['c-es'], edgeColor:{'c-es':C.blue} },
+    { label:'Kibana Dashboards', description:'Visualize log patterns — error rate over time, top error messages, geographic distribution', activeNodes:['es','kb'], animatedEdges:['es-kb','c-kb'], edgeColor:{'es-kb':C.green,'c-kb':C.green} },
+    { label:'Log Retention Strategy', description:'Hot (SSD 7 days) → Warm (HDD 30 days) → Cold (S3 1 year) → Archive (Glacier 7 years)', activeNodes:['svc','col','es','kb'], animatedEdges:['s-c','c-es','es-kb'], edgeColor:{'s-c':C.primary,'c-es':C.blue,'es-kb':C.green} },
+  ],
+};
+
+export const healthChecksAlertingDef: FlowDef = {
+  nodes: [
+    { id:'svc',  label:'Service',     sublabel:'/health endpoint', icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),     position:{x:20,y:170},  mobilePosition:{x:10,y:170} },
+    { id:'prom', label:'Prometheus',  sublabel:'Scrapes metrics',  icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','PRO'), position:{x:230,y:60},  mobilePosition:{x:160,y:60} },
+    { id:'am',   label:'AlertManager',sublabel:'Routes alerts',    icon:(a)=>box(a?C.red:'#fca5a5', a?C.redBg:'#fff5f5', 'AM'),     position:{x:230,y:280}, mobilePosition:{x:160,y:280} },
+    { id:'pg',   label:'PagerDuty',   sublabel:'On-call engineer', icon:(a)=>box(a?C.blue:'#93c5fd', a?C.blueBg:'#eff6ff', 'PD'),   position:{x:440,y:170}, mobilePosition:{x:300,y:170} },
+  ],
+  edges: [
+    { id:'s-p',  source:'svc', target:'prom',label:'/metrics',    sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
+    { id:'p-am', source:'prom',target:'am',  label:'threshold!',  sourceHandle:'bottom', targetHandle:'top',     type:'smoothstep' },
+    { id:'am-pg',source:'am',  target:'pg',  label:'page',        sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+    { id:'s-am', source:'svc', target:'am',  label:'unhealthy',   sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+  ],
+  steps: [
+    { label:'Health Check Endpoint', description:'Every service exposes GET /health — returns 200 if healthy, 500 if not. Load balancer uses this to route traffic', activeNodes:['svc'], animatedEdges:[], edgeColor:{} },
+    { label:'Prometheus Scrapes Metrics', description:'Prometheus polls /metrics every 15s — error rate, latency, DB connections, queue depth', activeNodes:['svc','prom'], animatedEdges:['s-p'], edgeColor:{'s-p':C.orange} },
+    { label:'Alert Rule Fires', description:'Rule: if error_rate > 1% for 5 minutes → fire alert. AlertManager receives and routes it', activeNodes:['prom','am'], animatedEdges:['p-am'], edgeColor:{'p-am':C.red} },
+    { label:'PagerDuty Pages Engineer', description:'AlertManager sends to PagerDuty — on-call engineer gets SMS/call within seconds', activeNodes:['am','pg'], animatedEdges:['am-pg'], edgeColor:{'am-pg':C.red} },
+    { label:'Self-Healing First', description:'Design services to auto-restart on failure — alerts for things that cannot self-heal', activeNodes:['svc','am'], animatedEdges:['s-am'], edgeColor:{'s-am':C.orange} },
+  ],
+};
+
+export const goldenSignalsDef: FlowDef = {
+  nodes: [
+    { id:'svc',  label:'Service',    sublabel:'Under load',       icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),     position:{x:20,y:170},  mobilePosition:{x:10,y:170} },
+    { id:'lat',  label:'Latency',    sublabel:'p50/p99 ms',       icon:(a)=>box(a?C.blue:'#93c5fd', a?C.blueBg:'#eff6ff', 'LAT'), position:{x:260,y:30},  mobilePosition:{x:170,y:30} },
+    { id:'trf',  label:'Traffic',    sublabel:'RPS',              icon:(a)=>box(a?C.green:'#86efac',a?C.greenBg:'#f0fff4', 'TRF'), position:{x:260,y:150}, mobilePosition:{x:170,y:150} },
+    { id:'err',  label:'Errors',     sublabel:'% 5xx / failures', icon:(a)=>box(a?C.red:'#fca5a5', a?C.redBg:'#fff5f5',  'ERR'), position:{x:260,y:270}, mobilePosition:{x:170,y:270} },
+    { id:'sat',  label:'Saturation', sublabel:'CPU/queue depth',  icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','SAT'), position:{x:460,y:150}, mobilePosition:{x:320,y:150} },
+  ],
+  edges: [
+    { id:'s-l',  source:'svc', target:'lat', label:'measure', sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
+    { id:'s-t',  source:'svc', target:'trf', label:'measure', sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+    { id:'s-e',  source:'svc', target:'err', label:'measure', sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+    { id:'t-sat',source:'trf', target:'sat', label:'drives',  sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+    { id:'l-sat',source:'lat', target:'sat', label:'drives',  sourceHandle:'right',  targetHandle:'top',     type:'smoothstep' },
+  ],
+  steps: [
+    { label:'Four Golden Signals', description:'Google SRE defined these 4 signals — monitor ALL of them for every service', activeNodes:['svc','lat','trf','err','sat'], animatedEdges:[], edgeColor:{} },
+    { label:'Latency', description:'p50 (median) and p99 (worst 1%) — users feel p99. SLO: p99 < 200ms', activeNodes:['svc','lat'], animatedEdges:['s-l'], edgeColor:{'s-l':C.blue} },
+    { label:'Traffic', description:'Requests per second — baseline to detect unusual spikes or drops (DDoS or outage)', activeNodes:['svc','trf'], animatedEdges:['s-t'], edgeColor:{'s-t':C.green} },
+    { label:'Errors', description:'% of requests returning 5xx or timing out — SLO: error rate < 0.1%', activeNodes:['svc','err'], animatedEdges:['s-e'], edgeColor:{'s-e':C.red} },
+    { label:'Saturation', description:'How full is the system — CPU %, memory %, queue depth, DB connections. Predicts future problems', activeNodes:['trf','lat','sat'], animatedEdges:['t-sat','l-sat'], edgeColor:{'t-sat':C.orange,'l-sat':C.orange} },
+  ],
+};
+
 export const observabilityFlowMap: Record<string, FlowDef> = {
   'Observability Fundamentals':          obsFundamentalsDef,
-  'Logging and Log Management':          obsFundamentalsDef,
+  'Logging and Log Management':          loggingManagementDef,
   'Metrics and Monitoring':              metricsMonitoringDef,
   'Distributed Tracing':                 distributedTracingDef,
-  'Health Checks and Alerting':          metricsMonitoringDef,
-  'Golden Signals':                      metricsMonitoringDef,
+  'Health Checks and Alerting':          healthChecksAlertingDef,
+  'Golden Signals':                      goldenSignalsDef,
   'Service Level Indicators (SLIs)':     slosDef,
   'Service Level Objectives (SLOs)':     slosDef,
   'SLAs and Error Budgets':              slosDef,

@@ -162,24 +162,26 @@ export const serviceCommunicationDef: FlowDef = {
 // ── 7. Architecture Design Principles ────────────────────────────────────────
 export const archDesignPrinciplesDef: FlowDef = {
   nodes: [
-    { id:'sep', label:'Separation of Concerns', sublabel:'Each part does one thing', icon:(a)=>box(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF','SoC'), position:{x:30,y:50},  mobilePosition:{x:10,y:50} },
-    { id:'sca', label:'Scalability',           sublabel:'Grows with load',          icon:(a)=>box(a?C.orange:'#fdba74', a?C.orangeBg:'#fff7ed','SCA'), position:{x:30,y:200}, mobilePosition:{x:10,y:200} },
-    { id:'rel', label:'Reliability',           sublabel:'Survives failures',         icon:(a)=>box(a?C.green:'#86efac', a?C.greenBg:'#f0fff4', 'REL'), position:{x:280,y:50},  mobilePosition:{x:190,y:50} },
-    { id:'obs', label:'Observability',         sublabel:'Logs, metrics, traces',     icon:(a)=>box(a?C.blue:'#93c5fd',  a?C.blueBg:'#eff6ff',  'OBS'), position:{x:280,y:200}, mobilePosition:{x:190,y:200} },
-    { id:'sys', label:'Balanced System',       sublabel:'All principles applied',    icon:(a)=>box(a?C.red:'#fca5a5',   a?C.redBg:'#fff5f5',   'SYS'), position:{x:470,y:130}, mobilePosition:{x:320,y:130} },
+    { id:'sep', label:'Separation', sublabel:'One responsibility', icon:(a)=>box(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF','SoC'), position:{x:30,y:50},  mobilePosition:{x:10,y:50} },
+    { id:'sca', label:'Scalability',sublabel:'Grows with load',    icon:(a)=>box(a?C.orange:'#fdba74', a?C.orangeBg:'#fff7ed','SCA'), position:{x:30,y:200}, mobilePosition:{x:10,y:200} },
+    { id:'rel', label:'Reliability',sublabel:'Survives failures',  icon:(a)=>box(a?C.green:'#86efac', a?C.greenBg:'#f0fff4', 'REL'), position:{x:280,y:50},  mobilePosition:{x:190,y:50} },
+    { id:'obs', label:'Observability',sublabel:'Logs/metrics/traces',icon:(a)=>box(a?C.blue:'#93c5fd',a?C.blueBg:'#eff6ff',  'OBS'), position:{x:280,y:200}, mobilePosition:{x:190,y:200} },
+    { id:'sys', label:'Balanced System',sublabel:'All applied',    icon:(a)=>box(a?C.red:'#fca5a5',   a?C.redBg:'#fff5f5',   'SYS'), position:{x:470,y:130}, mobilePosition:{x:320,y:130} },
   ],
   edges: [
-    { id:'sp-s', source:'sep', target:'sys', label:'enables',  sourceHandle:'right',  targetHandle:'top',      type:'smoothstep' },
-    { id:'sc-s', source:'sca', target:'sys', label:'enables',  sourceHandle:'right',  targetHandle:'bottom-t', type:'smoothstep' },
-    { id:'r-s',  source:'rel', target:'sys', label:'strengthens', sourceHandle:'right',targetHandle:'top',     type:'smoothstep' },
-    { id:'o-s',  source:'obs', target:'sys', label:'monitors', sourceHandle:'right',  targetHandle:'bottom-t', type:'smoothstep' },
+    { id:'sp-s', source:'sep', target:'sys', label:'enables',    sourceHandle:'right',  targetHandle:'top',      type:'smoothstep' },
+    { id:'sc-s', source:'sca', target:'sys', label:'enables',    sourceHandle:'right',  targetHandle:'bottom-t', type:'smoothstep' },
+    { id:'r-s',  source:'rel', target:'sys', label:'strengthens',sourceHandle:'right',  targetHandle:'top',      type:'smoothstep' },
+    { id:'o-s',  source:'obs', target:'sys', label:'monitors',   sourceHandle:'right',  targetHandle:'bottom-t', type:'smoothstep' },
+    { id:'sp-r', source:'sep', target:'rel', label:'enables',    sourceHandle:'right',  targetHandle:'left',     type:'smoothstep' },
+    { id:'sc-o', source:'sca', target:'obs', label:'enables',    sourceHandle:'right',  targetHandle:'left',     type:'smoothstep' },
   ],
   steps: [
-    { label:'Separation of Concerns', description:'Each component has one clear responsibility — UI, business logic, data access are separate', activeNodes:['sep'], animatedEdges:[], edgeColor:{} },
-    { label:'Scalability', description:'Design so components can scale independently — horizontal scaling, statelessness, caching', activeNodes:['sca'], animatedEdges:[], edgeColor:{} },
-    { label:'Reliability', description:'Build for failure — redundancy, retries, circuit breakers, graceful degradation', activeNodes:['rel'], animatedEdges:[], edgeColor:{} },
-    { label:'Observability', description:'You cannot fix what you cannot see — logs, metrics, and distributed traces are essential', activeNodes:['obs'], animatedEdges:[], edgeColor:{} },
-    { label:'Balanced System', description:'Great architecture applies all principles — none sacrificed, all trade-offs documented', activeNodes:['sep','sca','rel','obs','sys'], animatedEdges:['sp-s','sc-s','r-s','o-s'], edgeColor:{'sp-s':C.primary,'sc-s':C.orange,'r-s':C.green,'o-s':C.blue} },
+    { label:'Separation of Concerns', description:'Each component has one clear responsibility — UI, business logic, data access are separate layers', activeNodes:['sep','rel'], animatedEdges:['sp-r'], edgeColor:{'sp-r':C.primary} },
+    { label:'Scalability', description:'Design so components scale independently — horizontal scaling, statelessness, caching layers', activeNodes:['sca','obs'], animatedEdges:['sc-o'], edgeColor:{'sc-o':C.orange} },
+    { label:'Reliability', description:'Build for failure — redundancy, retries, circuit breakers, graceful degradation at every layer', activeNodes:['rel'], animatedEdges:['sp-r','r-s'], edgeColor:{'sp-r':C.green,'r-s':C.green} },
+    { label:'Observability', description:'You cannot fix what you cannot see — logs, metrics, and traces are essential from day one', activeNodes:['obs'], animatedEdges:['sc-o','o-s'], edgeColor:{'sc-o':C.blue,'o-s':C.blue} },
+    { label:'Balanced System', description:'Great architecture balances all four — none sacrificed, trade-offs documented in ADRs', activeNodes:['sep','sca','rel','obs','sys'], animatedEdges:['sp-s','sc-s','r-s','o-s'], edgeColor:{'sp-s':C.primary,'sc-s':C.orange,'r-s':C.green,'o-s':C.blue} },
   ],
 };
 

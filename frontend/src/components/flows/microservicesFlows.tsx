@@ -146,17 +146,17 @@ export const serviceDiscoveryDef: FlowDef = {
 
 export const msDataManagementDef: FlowDef = {
   nodes: [
-    { id:'svcA', label:'Order Svc',   sublabel:'Orders DB',       icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),     position:{x:20,y:170},  mobilePosition:{x:10,y:170} },
+    { id:'svcA', label:'Order Svc',   sublabel:'Orders DB',       icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),     position:{x:20,y:60},   mobilePosition:{x:10,y:60} },
     { id:'dbA',  label:'Orders DB',   sublabel:'Postgres',        icon:(a)=>cyl(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),     position:{x:230,y:60},  mobilePosition:{x:160,y:60} },
-    { id:'svcB', label:'User Svc',    sublabel:'Users DB',        icon:(a)=>srv(a?C.blue:'#93c5fd',  a?C.blueBg:'#eff6ff'),         position:{x:430,y:170}, mobilePosition:{x:300,y:170} },
-    { id:'dbB',  label:'Users DB',    sublabel:'MongoDB',         icon:(a)=>cyl(a?C.blue:'#93c5fd',  a?C.blueBg:'#eff6ff'),         position:{x:230,y:280}, mobilePosition:{x:160,y:280} },
-    { id:'evt',  label:'Event Bus',   sublabel:'User updated',    icon:(a)=>box(a?C.green:'#86efac', a?C.greenBg:'#f0fff4', 'EVT'), position:{x:600,y:170}, mobilePosition:{x:420,y:170} },
+    { id:'svcB', label:'User Svc',    sublabel:'Users DB',        icon:(a)=>srv(a?C.blue:'#93c5fd',  a?C.blueBg:'#eff6ff'),         position:{x:430,y:60},  mobilePosition:{x:300,y:60} },
+    { id:'dbB',  label:'Users DB',    sublabel:'MongoDB',         icon:(a)=>cyl(a?C.blue:'#93c5fd',  a?C.blueBg:'#eff6ff'),         position:{x:430,y:260}, mobilePosition:{x:300,y:250} },
+    { id:'evt',  label:'Event Bus',   sublabel:'User updated',    icon:(a)=>box(a?C.green:'#86efac', a?C.greenBg:'#f0fff4', 'EVT'), position:{x:230,y:260}, mobilePosition:{x:160,y:250} },
   ],
   edges: [
-    { id:'a-dba', source:'svcA', target:'dbA', label:'write',  sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
-    { id:'b-dbb', source:'svcB', target:'dbB', label:'write',  sourceHandle:'bottom', targetHandle:'right-t', type:'smoothstep' },
-    { id:'b-evt', source:'svcB', target:'evt', label:'publish',sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
-    { id:'evt-a', source:'evt',  target:'svcA',label:'sync',   sourceHandle:'bottom', targetHandle:'right-t', type:'smoothstep' },
+    { id:'a-dba', source:'svcA', target:'dbA', label:'write',  sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+    { id:'b-dbb', source:'svcB', target:'dbB', label:'write',  sourceHandle:'bottom', targetHandle:'top',     type:'smoothstep' },
+    { id:'b-evt', source:'svcB', target:'evt', label:'publish',sourceHandle:'left-s', targetHandle:'right-t', type:'smoothstep' },
+    { id:'evt-a', source:'evt',  target:'svcA',label:'sync',   sourceHandle:'top-s',  targetHandle:'bottom',  type:'smoothstep' },
     { id:'a-b',   source:'svcA', target:'svcB',label:'REST',   sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
   ],
   steps: [

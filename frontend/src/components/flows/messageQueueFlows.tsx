@@ -178,6 +178,50 @@ export const brokersDef: FlowDef = {
   ],
 };
 
+export const messageOrderingDef: FlowDef = {
+  nodes: [
+    { id:'p1',  label:'Producer A', sublabel:'Order events',    icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'), position:{x:20,y:60},   mobilePosition:{x:10,y:60} },
+    { id:'p2',  label:'Producer B', sublabel:'User events',     icon:(a)=>srv(a?C.blue:'#93c5fd',  a?C.blueBg:'#eff6ff'),     position:{x:20,y:280},  mobilePosition:{x:10,y:280} },
+    { id:'q',   label:'Queue',      sublabel:'FIFO ordering',   icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','Q'), position:{x:240,y:170}, mobilePosition:{x:160,y:170} },
+    { id:'hi',  label:'High Pri.',  sublabel:'Process first',   icon:(a)=>box(a?C.red:'#fca5a5',  a?C.redBg:'#fff5f5', 'HI'), position:{x:440,y:60},  mobilePosition:{x:300,y:60} },
+    { id:'lo',  label:'Low Pri.',   sublabel:'Process after',   icon:(a)=>box(a?C.green:'#86efac',a?C.greenBg:'#f0fff4','LO'), position:{x:440,y:280}, mobilePosition:{x:300,y:280} },
+  ],
+  edges: [
+    { id:'p1-q', source:'p1', target:'q',  label:'msg 1,2,3', sourceHandle:'right',  targetHandle:'top',     type:'smoothstep' },
+    { id:'p2-q', source:'p2', target:'q',  label:'msg 4,5,6', sourceHandle:'right',  targetHandle:'bottom-t',type:'smoothstep' },
+    { id:'q-hi', source:'q',  target:'hi', label:'priority 1',sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
+    { id:'q-lo', source:'q',  target:'lo', label:'priority 2',sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+  ],
+  steps: [
+    { label:'FIFO Ordering', description:'Messages processed in the order they were received — first in, first out', activeNodes:['p1','q'], animatedEdges:['p1-q'], edgeColor:{'p1-q':C.primary} },
+    { label:'Multiple Producers', description:'Multiple producers write to the same queue — ordering is maintained within a partition', activeNodes:['p1','p2','q'], animatedEdges:['p1-q','p2-q'], edgeColor:{'p1-q':C.primary,'p2-q':C.blue} },
+    { label:'Priority Queue', description:'High-priority messages jump ahead of low-priority — payments before analytics', activeNodes:['q','hi'], animatedEdges:['q-hi'], edgeColor:{'q-hi':C.red} },
+    { label:'Low Priority Waits', description:'Lower priority messages processed after all high-priority messages are done', activeNodes:['q','lo'], animatedEdges:['q-lo'], edgeColor:{'q-lo':C.green} },
+    { label:'Ordering Trade-offs', description:'Strict global ordering limits parallelism — Kafka uses partition-level ordering for scale', activeNodes:['q','hi','lo'], animatedEdges:['q-hi','q-lo'], edgeColor:{'q-hi':C.red,'q-lo':C.green} },
+  ],
+};
+
+export const mqInPracticeDef: FlowDef = {
+  nodes: [
+    { id:'web',  label:'Web Server', sublabel:'Order placed',    icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'), position:{x:20,y:170},  mobilePosition:{x:10,y:170} },
+    { id:'q',    label:'SQS / Kafka',sublabel:'Message queue',   icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','MQ'), position:{x:230,y:170}, mobilePosition:{x:160,y:170} },
+    { id:'w1',   label:'Email Worker',sublabel:'Send confirm',   icon:(a)=>srv(a?C.blue:'#93c5fd', a?C.blueBg:'#eff6ff'),      position:{x:430,y:60},  mobilePosition:{x:300,y:60} },
+    { id:'w2',   label:'Inv. Worker', sublabel:'Update stock',   icon:(a)=>srv(a?C.green:'#86efac',a?C.greenBg:'#f0fff4'),     position:{x:430,y:280}, mobilePosition:{x:300,y:280} },
+  ],
+  edges: [
+    { id:'w-q',  source:'web', target:'q',  label:'OrderCreated', sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+    { id:'q-e',  source:'q',   target:'w1', label:'consume',      sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
+    { id:'q-i',  source:'q',   target:'w2', label:'consume',      sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+  ],
+  steps: [
+    { label:'Order Placed', description:'Web server publishes OrderCreated event to queue — returns 200 to user immediately without waiting', activeNodes:['web','q'], animatedEdges:['w-q'], edgeColor:{'w-q':C.primary} },
+    { label:'Email Worker Consumes', description:'Email worker independently picks up the event and sends confirmation email', activeNodes:['q','w1'], animatedEdges:['q-e'], edgeColor:{'q-e':C.blue} },
+    { label:'Inventory Worker Consumes', description:'Inventory worker decrements stock — same event, completely independent processing', activeNodes:['q','w2'], animatedEdges:['q-i'], edgeColor:{'q-i':C.green} },
+    { label:'Workers Scale Independently', description:'Add more email workers without touching inventory workers — decouple scaling', activeNodes:['w1','w2'], animatedEdges:[], edgeColor:{} },
+    { label:'Resilient Processing', description:'If email worker crashes, message stays in queue — retried automatically when worker recovers', activeNodes:['q','w1'], animatedEdges:['q-e'], edgeColor:{'q-e':C.orange} },
+  ],
+};
+
 export const messageQueueFlowMap: Record<string, FlowDef> = {
   'Message Queue Fundamentals':                       mqFundamentalsDef,
   'Queue Architecture and Components':                queueArchDef,
@@ -185,6 +229,8 @@ export const messageQueueFlowMap: Record<string, FlowDef> = {
   'Point-to-Point Messaging':                         pointToPointDef,
   'Publish-Subscribe Messaging':                      pubSubDef,
   'Message Delivery Guarantees':                      deliveryGuaranteesDef,
+  'Message Ordering and Prioritization':              messageOrderingDef,
   'Acknowledgements, Retries and DLQ':                dlqDef,
   'Message Brokers':                                  brokersDef,
+  'Message Queues in Practice':                       mqInPracticeDef,
 };

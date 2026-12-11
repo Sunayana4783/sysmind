@@ -30,23 +30,23 @@ export const agFundamentalsDef: FlowDef = {
 export const agArchitectureDef: FlowDef = {
   nodes: [
     { id:'client', label:'Client',      sublabel:'Request',       icon:(a)=>usr(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),     position:{x:20,y:170},  mobilePosition:{x:10,y:170} },
-    { id:'gw',     label:'Gateway',     sublabel:'Kong/AWS API GW',icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','GW'), position:{x:220,y:170}, mobilePosition:{x:150,y:170} },
-    { id:'auth',   label:'Auth',        sublabel:'JWT/OAuth',     icon:(a)=>box(a?C.red:'#fca5a5',  a?C.redBg:'#fff5f5',  'AUTH'), position:{x:420,y:30},  mobilePosition:{x:290,y:30} },
-    { id:'rl',     label:'Rate Limit',  sublabel:'Token bucket',  icon:(a)=>box(a?C.blue:'#93c5fd', a?C.blueBg:'#eff6ff', 'RL'),   position:{x:420,y:170}, mobilePosition:{x:290,y:170} },
-    { id:'svc',    label:'Backend',     sublabel:'Microservices', icon:(a)=>srv(a?C.green:'#86efac',a?C.greenBg:'#f0fff4'),         position:{x:580,y:170}, mobilePosition:{x:400,y:170} },
+    { id:'gw',     label:'Gateway',     sublabel:'Kong/AWS API GW',icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','GW'), position:{x:200,y:170}, mobilePosition:{x:140,y:170} },
+    { id:'auth',   label:'Auth',        sublabel:'JWT/OAuth',     icon:(a)=>box(a?C.red:'#fca5a5',  a?C.redBg:'#fff5f5',  'AUTH'), position:{x:380,y:30},  mobilePosition:{x:270,y:30} },
+    { id:'rl',     label:'Rate Limit',  sublabel:'Token bucket',  icon:(a)=>box(a?C.blue:'#93c5fd', a?C.blueBg:'#eff6ff', 'RL'),   position:{x:380,y:170}, mobilePosition:{x:270,y:170} },
+    { id:'svc',    label:'Backend',     sublabel:'Microservices', icon:(a)=>srv(a?C.green:'#86efac',a?C.greenBg:'#f0fff4'),         position:{x:380,y:310}, mobilePosition:{x:270,y:310} },
   ],
   edges: [
     { id:'cl-gw',  source:'client', target:'gw',  label:'request',  sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
     { id:'gw-auth',source:'gw',     target:'auth',label:'verify',   sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
     { id:'gw-rl',  source:'gw',     target:'rl',  label:'check',    sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
-    { id:'rl-svc', source:'rl',     target:'svc', label:'forward',  sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+    { id:'gw-svc', source:'gw',     target:'svc', label:'forward',  sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
     { id:'gw-cl',  source:'gw',     target:'client',label:'reply',  sourceHandle:'left-s', targetHandle:'right-t', type:'smoothstep' },
   ],
   steps: [
     { label:'Request Enters Gateway', description:'TLS terminated, request decoded — gateway inspects headers and routing info', activeNodes:['client','gw'], animatedEdges:['cl-gw'], edgeColor:{'cl-gw':C.primary} },
     { label:'Authentication Check', description:'Gateway validates JWT token or calls OAuth provider — rejects unauthorized requests instantly', activeNodes:['gw','auth'], animatedEdges:['gw-auth'], edgeColor:{'gw-auth':C.red} },
     { label:'Rate Limit Check', description:'Token bucket: client allowed 100 req/min — 429 Too Many Requests if exceeded', activeNodes:['gw','rl'], animatedEdges:['gw-rl'], edgeColor:{'gw-rl':C.blue} },
-    { label:'Forward to Backend', description:'Authenticated and rate-limited request forwarded to the correct microservice', activeNodes:['rl','svc'], animatedEdges:['rl-svc'], edgeColor:{'rl-svc':C.green} },
+    { label:'Forward to Backend', description:'Authenticated and rate-limited request forwarded to the correct microservice', activeNodes:['gw','svc'], animatedEdges:['gw-svc'], edgeColor:{'gw-svc':C.green} },
     { label:'Response to Client', description:'Gateway returns the service response — may transform format, add headers', activeNodes:['gw','client'], animatedEdges:['gw-cl'], edgeColor:{'gw-cl':C.green} },
   ],
 };
@@ -166,10 +166,10 @@ export const requestTransformDef: FlowDef = {
 export const apiAggregationDef: FlowDef = {
   nodes: [
     { id:'cl',  label:'Client',       sublabel:'One request',    icon:(a)=>usr(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),     position:{x:20,y:170},  mobilePosition:{x:10,y:170} },
-    { id:'gw',  label:'Gateway',      sublabel:'Aggregates',     icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','GW'),  position:{x:220,y:170}, mobilePosition:{x:150,y:170} },
-    { id:'s1',  label:'User Svc',     sublabel:'User data',      icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),     position:{x:420,y:30},  mobilePosition:{x:290,y:30} },
-    { id:'s2',  label:'Order Svc',    sublabel:'Order data',     icon:(a)=>srv(a?C.blue:'#93c5fd',  a?C.blueBg:'#eff6ff'),         position:{x:420,y:170}, mobilePosition:{x:290,y:170} },
-    { id:'s3',  label:'Product Svc',  sublabel:'Product data',   icon:(a)=>srv(a?C.green:'#86efac', a?C.greenBg:'#f0fff4'),        position:{x:420,y:310}, mobilePosition:{x:290,y:310} },
+    { id:'gw',  label:'Gateway',      sublabel:'Aggregates',     icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','GW'),  position:{x:200,y:170}, mobilePosition:{x:140,y:170} },
+    { id:'s1',  label:'User Svc',     sublabel:'User data',      icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),     position:{x:390,y:30},  mobilePosition:{x:270,y:30} },
+    { id:'s2',  label:'Order Svc',    sublabel:'Order data',     icon:(a)=>srv(a?C.blue:'#93c5fd',  a?C.blueBg:'#eff6ff'),         position:{x:390,y:170}, mobilePosition:{x:270,y:170} },
+    { id:'s3',  label:'Product Svc',  sublabel:'Product data',   icon:(a)=>srv(a?C.green:'#86efac', a?C.greenBg:'#f0fff4'),        position:{x:390,y:310}, mobilePosition:{x:270,y:310} },
   ],
   edges: [
     { id:'cl-gw',  source:'cl',  target:'gw', label:'GET /dashboard', sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
@@ -184,6 +184,29 @@ export const apiAggregationDef: FlowDef = {
     { label:'Waits for All Responses', description:'Gateway waits for the slowest service to respond — or times out individual calls', activeNodes:['s1','s2','s3'], animatedEdges:[], edgeColor:{} },
     { label:'Merges into One Response', description:'Gateway combines all data into a single JSON response — mobile client makes one round trip', activeNodes:['gw','cl'], animatedEdges:['gw-cl'], edgeColor:{'gw-cl':C.green} },
     { label:'Reduces Mobile Round Trips', description:'Without gateway: 3 requests from mobile. With aggregation: 1 request — huge battery and latency saving', activeNodes:['cl','gw'], animatedEdges:['cl-gw','gw-cl'], edgeColor:{'cl-gw':C.primary,'gw-cl':C.green} },
+  ],
+};
+
+export const agInPracticeDef: FlowDef = {
+  nodes: [
+    { id:'mob', label:'Mobile',     sublabel:'iOS/Android',     icon:(a)=>usr(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),     position:{x:20,y:60},   mobilePosition:{x:10,y:60} },
+    { id:'web', label:'Web',        sublabel:'Browser',         icon:(a)=>usr(a?C.blue:'#93c5fd',  a?C.blueBg:'#eff6ff'),         position:{x:20,y:260},  mobilePosition:{x:10,y:260} },
+    { id:'gw',  label:'API Gateway',sublabel:'Kong / AWS AG',   icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','GW'),  position:{x:230,y:170}, mobilePosition:{x:160,y:170} },
+    { id:'v1',  label:'v1 API',     sublabel:'Legacy clients',  icon:(a)=>srv(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed'),       position:{x:430,y:60},  mobilePosition:{x:300,y:60} },
+    { id:'v2',  label:'v2 API',     sublabel:'New clients',     icon:(a)=>srv(a?C.green:'#86efac', a?C.greenBg:'#f0fff4'),        position:{x:430,y:280}, mobilePosition:{x:300,y:280} },
+  ],
+  edges: [
+    { id:'m-gw',  source:'mob', target:'gw', label:'v2 request',  sourceHandle:'right',  targetHandle:'top',     type:'smoothstep' },
+    { id:'w-gw',  source:'web', target:'gw', label:'v1 request',  sourceHandle:'right',  targetHandle:'bottom-t',type:'smoothstep' },
+    { id:'gw-v2', source:'gw',  target:'v2', label:'new format',  sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
+    { id:'gw-v1', source:'gw',  target:'v1', label:'old format',  sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+  ],
+  steps: [
+    { label:'Single Gateway, Multiple Clients', description:'Mobile and web clients both hit the same gateway — single entry point for all API consumers', activeNodes:['mob','web','gw'], animatedEdges:['m-gw','w-gw'], edgeColor:{'m-gw':C.primary,'w-gw':C.blue} },
+    { label:'API Versioning', description:'Gateway routes /v1/* to v1 services and /v2/* to v2 — both versions live simultaneously', activeNodes:['gw','v1','v2'], animatedEdges:['gw-v1','gw-v2'], edgeColor:{'gw-v1':C.orange,'gw-v2':C.green} },
+    { label:'Mobile Gets v2', description:'New mobile app sends v2 requests — gateway routes directly to v2 backend', activeNodes:['mob','gw','v2'], animatedEdges:['m-gw','gw-v2'], edgeColor:{'m-gw':C.primary,'gw-v2':C.green} },
+    { label:'Legacy Web Gets v1', description:'Old web app still sends v1 format — gateway transforms and routes to v1 backend', activeNodes:['web','gw','v1'], animatedEdges:['w-gw','gw-v1'], edgeColor:{'w-gw':C.blue,'gw-v1':C.orange} },
+    { label:'Gradual Migration', description:'Move clients to v2 gradually — deprecate v1 only when all clients have migrated', activeNodes:['gw','v1','v2'], animatedEdges:['gw-v1','gw-v2'], edgeColor:{'gw-v1':C.orange,'gw-v2':C.green} },
   ],
 };
 
@@ -219,4 +242,5 @@ export const apiGatewayFlowMap: Record<string, FlowDef> = {
   'Request and Response Transformation':   requestTransformDef,
   'API Aggregation and Composition':       apiAggregationDef,
   'Security and Monitoring':               agSecurityDef,
+  'API Gateway in Practice':               agInPracticeDef,
 };

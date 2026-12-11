@@ -36,14 +36,15 @@ export const sqlNoSqlDef: FlowDef = {
     { id:'gph', label:'Graph',    sublabel:'Neo4j',            icon:(a)=>box(a?C.red:'#fca5a5',  a?C.redBg:'#fff5f5', 'GRP'),  position:{x:480,y:170}, mobilePosition:{x:320,y:170} },
   ],
   edges: [
-    { id:'s-k',  source:'sql', target:'kv',  label:'faster reads', sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
-    { id:'d-c',  source:'doc', target:'col', label:'write scale',  sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
-    { id:'k-g',  source:'kv',  target:'gph', label:'relationships',sourceHandle:'right',  targetHandle:'top',     type:'smoothstep' },
-    { id:'c-g',  source:'col', target:'gph', label:'graph needs',  sourceHandle:'right',  targetHandle:'bottom-t',type:'smoothstep' },
+    { id:'s-k',  source:'sql', target:'kv',  label:'faster reads',  sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+    { id:'d-c',  source:'doc', target:'col', label:'write scale',   sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+    { id:'k-g',  source:'kv',  target:'gph', label:'relationships', sourceHandle:'right',  targetHandle:'top',     type:'smoothstep' },
+    { id:'c-g',  source:'col', target:'gph', label:'graph needs',   sourceHandle:'right',  targetHandle:'bottom-t',type:'smoothstep' },
+    { id:'s-d',  source:'sql', target:'doc', label:'vs',            sourceHandle:'bottom', targetHandle:'top',     type:'smoothstep' },
   ],
   steps: [
-    { label:'Relational (SQL)', description:'Tables, joins, foreign keys — great for financial data, user accounts, complex queries', activeNodes:['sql'], animatedEdges:[], edgeColor:{} },
-    { label:'Document Store', description:'JSON/BSON documents — flexible schema, great for content, catalogs, user profiles', activeNodes:['doc'], animatedEdges:[], edgeColor:{} },
+    { label:'Relational (SQL)', description:'Tables, joins, foreign keys — great for financial data, user accounts, complex queries needing ACID', activeNodes:['sql'], animatedEdges:['s-k','s-d'], edgeColor:{'s-k':C.blue,'s-d':C.blue} },
+    { label:'Document Store', description:'JSON/BSON documents — flexible schema, great for content, catalogs, user profiles', activeNodes:['doc'], animatedEdges:['d-c','s-d'], edgeColor:{'d-c':C.green,'s-d':C.green} },
     { label:'Key-Value Store', description:'Fastest reads/writes — perfect for sessions, caching, counters, leaderboards', activeNodes:['sql','kv'], animatedEdges:['s-k'], edgeColor:{'s-k':C.orange} },
     { label:'Wide-Column Store', description:'Cassandra-style — optimized for massive write throughput and time-series data', activeNodes:['doc','col'], animatedEdges:['d-c'], edgeColor:{'d-c':C.primary} },
     { label:'Graph Database', description:'Models relationships natively — social networks, fraud detection, recommendation engines', activeNodes:['kv','col','gph'], animatedEdges:['k-g','c-g'], edgeColor:{'k-g':C.red,'c-g':C.red} },
@@ -120,22 +121,22 @@ export const dbReplicationDef: FlowDef = {
   nodes: [
     { id:'app', label:'App',        sublabel:'Read/Write',       icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),     position:{x:20,y:170},  mobilePosition:{x:10,y:170} },
     { id:'pri', label:'Primary',    sublabel:'Read + Write',     icon:(a)=>cyl(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),     position:{x:230,y:60},  mobilePosition:{x:160,y:60} },
-    { id:'r1',  label:'Replica 1',  sublabel:'Read only',        icon:(a)=>cyl(a?C.blue:'#93c5fd',   a?C.blueBg:'#eff6ff'),        position:{x:230,y:280}, mobilePosition:{x:160,y:280} },
-    { id:'r2',  label:'Replica 2',  sublabel:'Read only',        icon:(a)=>cyl(a?C.green:'#86efac',  a?C.greenBg:'#f0fff4'),       position:{x:440,y:170}, mobilePosition:{x:300,y:170} },
+    { id:'r1',  label:'Replica 1',  sublabel:'Read only',        icon:(a)=>cyl(a?C.blue:'#93c5fd',   a?C.blueBg:'#eff6ff'),        position:{x:430,y:60},  mobilePosition:{x:300,y:60} },
+    { id:'r2',  label:'Replica 2',  sublabel:'Read only',        icon:(a)=>cyl(a?C.green:'#86efac',  a?C.greenBg:'#f0fff4'),       position:{x:430,y:280}, mobilePosition:{x:300,y:280} },
   ],
   edges: [
     { id:'a-p',   source:'app', target:'pri',label:'write',      sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
-    { id:'a-r1',  source:'app', target:'r1', label:'read',       sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
-    { id:'p-r1',  source:'pri', target:'r1', label:'replicate',  sourceHandle:'bottom', targetHandle:'top',     type:'smoothstep' },
-    { id:'p-r2',  source:'pri', target:'r2', label:'replicate',  sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
-    { id:'a-r2',  source:'app', target:'r2', label:'read',       sourceHandle:'right',  targetHandle:'top',     type:'smoothstep' },
+    { id:'a-r1',  source:'app', target:'r1', label:'read',       sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+    { id:'a-r2',  source:'app', target:'r2', label:'read',       sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+    { id:'p-r1',  source:'pri', target:'r1', label:'replicate',  sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+    { id:'p-r2',  source:'pri', target:'r2', label:'replicate',  sourceHandle:'bottom', targetHandle:'top',     type:'smoothstep' },
   ],
   steps: [
     { label:'Primary Accepts Writes', description:'All write operations go to the primary DB — single source of truth', activeNodes:['app','pri'], animatedEdges:['a-p'], edgeColor:{'a-p':C.primary} },
-    { label:'Primary Replicates', description:'Primary streams changes to replica nodes — WAL (write-ahead log) based replication', activeNodes:['pri','r1','r2'], animatedEdges:['p-r1','p-r2'], edgeColor:{'p-r1':C.blue,'p-r2':C.green} },
-    { label:'Replicas Serve Reads', description:'Read traffic distributed across replicas — 10x read capacity with 3 replicas', activeNodes:['app','r1','r2'], animatedEdges:['a-r1','a-r2'], edgeColor:{'a-r1':C.blue,'a-r2':C.green} },
-    { label:'Replication Lag', description:'Replicas are slightly behind primary — eventual consistency. Avoid reading critical data from replicas', activeNodes:['pri','r1'], animatedEdges:['p-r1'], edgeColor:{'p-r1':C.orange} },
-    { label:'Failover', description:'If primary fails, promote a replica to primary — automated with tools like Patroni', activeNodes:['r1'], animatedEdges:[], edgeColor:{}, nodeOverride:{'r1':{hit:true}} },
+    { label:'Primary Replicates to Replica 1', description:'Primary streams WAL changes to Replica 1 — asynchronous by default', activeNodes:['pri','r1'], animatedEdges:['p-r1'], edgeColor:{'p-r1':C.blue} },
+    { label:'Primary Replicates to Replica 2', description:'Changes stream to Replica 2 as well — both replicas stay in sync', activeNodes:['pri','r2'], animatedEdges:['p-r2'], edgeColor:{'p-r2':C.green} },
+    { label:'Replicas Serve Reads', description:'Read traffic distributed across replicas — 3x read capacity with 2 replicas + primary', activeNodes:['app','r1','r2'], animatedEdges:['a-r1','a-r2'], edgeColor:{'a-r1':C.blue,'a-r2':C.green} },
+    { label:'Failover', description:'If primary fails, promote a replica to primary — automated with Patroni or cloud RDS', activeNodes:['r1'], animatedEdges:[], edgeColor:{}, nodeOverride:{'r1':{hit:true}} },
   ],
 };
 
@@ -211,6 +212,29 @@ export const capTheoremDbDef: FlowDef = {
   ],
 };
 
+export const dbInPracticeDef: FlowDef = {
+  nodes: [
+    { id:'app',  label:'Application', sublabel:'Production',      icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),     position:{x:20,y:170},  mobilePosition:{x:10,y:170} },
+    { id:'mig',  label:'Migration',   sublabel:'Schema change',   icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','MIG'), position:{x:230,y:60},  mobilePosition:{x:160,y:60} },
+    { id:'mon',  label:'Monitoring',  sublabel:'Query latency',   icon:(a)=>box(a?C.blue:'#93c5fd', a?C.blueBg:'#eff6ff', 'MON'), position:{x:230,y:280}, mobilePosition:{x:160,y:280} },
+    { id:'db',   label:'Database',    sublabel:'Live production',  icon:(a)=>cyl(a?C.green:'#86efac',a?C.greenBg:'#f0fff4'),         position:{x:430,y:170}, mobilePosition:{x:300,y:170} },
+  ],
+  edges: [
+    { id:'a-m',  source:'app', target:'mig', label:'deploy', sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
+    { id:'m-db', source:'mig', target:'db',  label:'alter',  sourceHandle:'right',  targetHandle:'top',     type:'smoothstep' },
+    { id:'a-mo', source:'app', target:'mon', label:'track',  sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+    { id:'mo-db',source:'mon', target:'db',  label:'query',  sourceHandle:'right',  targetHandle:'bottom-t',type:'smoothstep' },
+    { id:'a-db', source:'app', target:'db',  label:'read/write', sourceHandle:'right', targetHandle:'left', type:'smoothstep' },
+  ],
+  steps: [
+    { label:'Schema Migrations', description:'Migrations version your schema — each change is a script with up/down methods for safe rollback', activeNodes:['app','mig'], animatedEdges:['a-m'], edgeColor:{'a-m':C.orange} },
+    { label:'Zero-Downtime Migration', description:'Add column → backfill data → deploy new code → remove old column — never drop a column live', activeNodes:['mig','db'], animatedEdges:['m-db'], edgeColor:{'m-db':C.orange} },
+    { label:'Monitor Query Performance', description:'Track slow queries (pg_stat_statements) — a 2ms query at 10K RPS uses 20s of CPU per second', activeNodes:['app','mon'], animatedEdges:['a-mo'], edgeColor:{'a-mo':C.blue} },
+    { label:'Production DB Health', description:'Watch connections, replication lag, lock contention, disk I/O — alerts before users notice', activeNodes:['mon','db'], animatedEdges:['mo-db'], edgeColor:{'mo-db':C.blue} },
+    { label:'Live System', description:'Read/write traffic continues while migrations run — design for backward compatibility at all times', activeNodes:['app','db'], animatedEdges:['a-db'], edgeColor:{'a-db':C.green} },
+  ],
+};
+
 export const databaseFlowMap: Record<string, FlowDef> = {
   'Database Design Fundamentals':          dbFundamentalsDef,
   'SQL vs NoSQL Databases':                sqlNoSqlDef,
@@ -221,4 +245,5 @@ export const databaseFlowMap: Record<string, FlowDef> = {
   'Database Sharding and Partitioning':    shardingDef,
   'Transactions and ACID Properties':      transactionsDef,
   'Consistency and CAP Theorem':           capTheoremDbDef,
+  'Database Design in Practice':           dbInPracticeDef,
 };

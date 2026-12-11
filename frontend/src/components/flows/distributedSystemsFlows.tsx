@@ -98,15 +98,126 @@ export const capTheoremDsDef: FlowDef = {
   ],
 };
 
+export const dsArchComponentsDef: FlowDef = {
+  nodes: [
+    { id:'cl',  label:'Client',      sublabel:'Request',         icon:(a)=>box(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF','CL'), position:{x:20,y:170},  mobilePosition:{x:10,y:170} },
+    { id:'lb',  label:'Load Bal.',   sublabel:'Entry point',     icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','LB'),  position:{x:200,y:170}, mobilePosition:{x:140,y:170} },
+    { id:'s1',  label:'Node A',      sublabel:'Region US',       icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'),    position:{x:380,y:60},  mobilePosition:{x:270,y:60} },
+    { id:'s2',  label:'Node B',      sublabel:'Region EU',       icon:(a)=>srv(a?C.blue:'#93c5fd',  a?C.blueBg:'#eff6ff'),        position:{x:380,y:280}, mobilePosition:{x:270,y:280} },
+    { id:'db',  label:'Distributed DB',sublabel:'Shared state',  icon:(a)=>cyl(a?C.green:'#86efac', a?C.greenBg:'#f0fff4'),       position:{x:560,y:170}, mobilePosition:{x:390,y:170} },
+  ],
+  edges: [
+    { id:'cl-lb', source:'cl',  target:'lb', label:'request',  sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+    { id:'lb-s1', source:'lb',  target:'s1', label:'route',    sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
+    { id:'lb-s2', source:'lb',  target:'s2', label:'route',    sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+    { id:'s1-db', source:'s1',  target:'db', label:'read/write',sourceHandle:'right', targetHandle:'top',     type:'smoothstep' },
+    { id:'s2-db', source:'s2',  target:'db', label:'read/write',sourceHandle:'right', targetHandle:'bottom-t',type:'smoothstep' },
+  ],
+  steps: [
+    { label:'Distributed Architecture', description:'Nodes spread across regions — each handles requests independently, shares state via distributed DB', activeNodes:['lb','s1','s2'], animatedEdges:[], edgeColor:{} },
+    { label:'Client Enters via LB', description:'Load balancer routes request to nearest available node', activeNodes:['cl','lb'], animatedEdges:['cl-lb'], edgeColor:{'cl-lb':C.primary} },
+    { label:'Node A (US Region)', description:'Node A serves US traffic — lower latency for US users', activeNodes:['lb','s1'], animatedEdges:['lb-s1'], edgeColor:{'lb-s1':C.primary} },
+    { label:'Node B (EU Region)', description:'Node B serves EU traffic — data residency compliance', activeNodes:['lb','s2'], animatedEdges:['lb-s2'], edgeColor:{'lb-s2':C.blue} },
+    { label:'Shared Distributed DB', description:'Both nodes read/write to distributed DB — consistency managed by replication protocol', activeNodes:['s1','s2','db'], animatedEdges:['s1-db','s2-db'], edgeColor:{'s1-db':C.green,'s2-db':C.green} },
+  ],
+};
+
+export const dsCommNodesDef: FlowDef = {
+  nodes: [
+    { id:'n1', label:'Node 1', sublabel:'Sender',   icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'), position:{x:30,y:170},  mobilePosition:{x:10,y:170} },
+    { id:'n2', label:'Node 2', sublabel:'Receiver', icon:(a)=>srv(a?C.blue:'#93c5fd',  a?C.blueBg:'#eff6ff'),     position:{x:280,y:60},  mobilePosition:{x:190,y:60} },
+    { id:'n3', label:'Node 3', sublabel:'Receiver', icon:(a)=>srv(a?C.green:'#86efac', a?C.greenBg:'#f0fff4'),    position:{x:280,y:280}, mobilePosition:{x:190,y:280} },
+    { id:'net',label:'Network',sublabel:'May fail', icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','NET'), position:{x:460,y:170}, mobilePosition:{x:320,y:170} },
+  ],
+  edges: [
+    { id:'1-2', source:'n1', target:'n2', label:'RPC call',  sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
+    { id:'1-3', source:'n1', target:'n3', label:'RPC call',  sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+    { id:'2-net',source:'n2',target:'net',label:'via network',sourceHandle:'right', targetHandle:'top',     type:'smoothstep' },
+    { id:'3-net',source:'n3',target:'net',label:'via network',sourceHandle:'right', targetHandle:'bottom-t',type:'smoothstep' },
+  ],
+  steps: [
+    { label:'Message Passing Only', description:'Nodes have no shared memory — all communication is via messages over the network', activeNodes:['n1','n2'], animatedEdges:['1-2'], edgeColor:{'1-2':C.primary} },
+    { label:'RPC Calls', description:'Remote Procedure Calls let Node 1 call functions on Node 2 as if they were local — but network can fail', activeNodes:['n1','n2','n3'], animatedEdges:['1-2','1-3'], edgeColor:{'1-2':C.primary,'1-3':C.blue} },
+    { label:'Network is Unreliable', description:'Messages can be delayed, lost, or duplicated — always design for partial failure', activeNodes:['n2','n3','net'], animatedEdges:['2-net','3-net'], edgeColor:{'2-net':C.orange,'3-net':C.orange} },
+    { label:'Idempotent Operations', description:'Design operations that can be safely retried — same result if called once or many times', activeNodes:['n1'], animatedEdges:[], edgeColor:{} },
+    { label:'Async vs Sync', description:'Synchronous RPC blocks the caller. Async messaging (queues) decouples sender and receiver', activeNodes:['n1','n2','n3'], animatedEdges:['1-2','1-3'], edgeColor:{'1-2':C.blue,'1-3':C.green} },
+  ],
+};
+
+export const dsClocksOrderingDef: FlowDef = {
+  nodes: [
+    { id:'n1', label:'Node 1',       sublabel:'Clock: 10:00:01', icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'), position:{x:30,y:60},   mobilePosition:{x:10,y:60} },
+    { id:'n2', label:'Node 2',       sublabel:'Clock: 10:00:03', icon:(a)=>srv(a?C.orange:'#fdba74', a?C.orangeBg:'#fff7ed'),  position:{x:30,y:280},  mobilePosition:{x:10,y:280} },
+    { id:'lc', label:'Logical Clock',sublabel:'Lamport stamps',  icon:(a)=>box(a?C.blue:'#93c5fd', a?C.blueBg:'#eff6ff','LC'), position:{x:270,y:170}, mobilePosition:{x:190,y:170} },
+    { id:'vc', label:'Vector Clock', sublabel:'Causal order',    icon:(a)=>box(a?C.green:'#86efac',a?C.greenBg:'#f0fff4','VC'), position:{x:460,y:170}, mobilePosition:{x:320,y:170} },
+  ],
+  edges: [
+    { id:'n1-lc', source:'n1', target:'lc', label:'event A', sourceHandle:'right',  targetHandle:'top',     type:'smoothstep' },
+    { id:'n2-lc', source:'n2', target:'lc', label:'event B', sourceHandle:'right',  targetHandle:'bottom-t',type:'smoothstep' },
+    { id:'lc-vc', source:'lc', target:'vc', label:'causal',  sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+  ],
+  steps: [
+    { label:'No Global Clock', description:'Each node has its own clock — clocks drift and cannot be perfectly synchronized across machines', activeNodes:['n1','n2'], animatedEdges:[], edgeColor:{} },
+    { label:'Clock Skew Problem', description:'Node 1 says 10:00:01, Node 2 says 10:00:03 — which event happened first?', activeNodes:['n1','n2','lc'], animatedEdges:['n1-lc','n2-lc'], edgeColor:{'n1-lc':C.orange,'n2-lc':C.orange} },
+    { label:'Lamport Logical Clocks', description:'Assign monotonic counters to events — not wall-clock time. If A causes B, A.clock < B.clock', activeNodes:['n1','n2','lc'], animatedEdges:['n1-lc','n2-lc'], edgeColor:{'n1-lc':C.blue,'n2-lc':C.blue} },
+    { label:'Vector Clocks', description:'Track causality across multiple nodes — {N1:3, N2:1} means N1 sent 3 events, N2 sent 1', activeNodes:['lc','vc'], animatedEdges:['lc-vc'], edgeColor:{'lc-vc':C.green} },
+    { label:'Why It Matters', description:'Event ordering is critical for replication, conflict resolution, and debugging distributed bugs', activeNodes:['n1','n2','lc','vc'], animatedEdges:['n1-lc','n2-lc','lc-vc'], edgeColor:{'n1-lc':C.primary,'n2-lc':C.blue,'lc-vc':C.green} },
+  ],
+};
+
+export const dsFaultToleranceDef: FlowDef = {
+  nodes: [
+    { id:'n1', label:'Node 1',    sublabel:'Primary',           icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'), position:{x:30,y:60},   mobilePosition:{x:10,y:60} },
+    { id:'n2', label:'Node 2',    sublabel:'Replica',           icon:(a)=>srv(a?C.blue:'#93c5fd',  a?C.blueBg:'#eff6ff'),     position:{x:30,y:280},  mobilePosition:{x:10,y:280} },
+    { id:'fail',label:'Failure',  sublabel:'Node 1 crashes',    icon:(a)=>box(a?C.red:'#fca5a5',  a?C.redBg:'#fff5f5', '✕'), position:{x:260,y:60},  mobilePosition:{x:170,y:60} },
+    { id:'ok',  label:'Recovery', sublabel:'Node 2 takes over', icon:(a)=>box(a?C.green:'#86efac',a?C.greenBg:'#f0fff4','OK'), position:{x:450,y:170}, mobilePosition:{x:310,y:170} },
+  ],
+  edges: [
+    { id:'n1-f',  source:'n1', target:'fail',label:'crashes',  sourceHandle:'right',  targetHandle:'left',    type:'smoothstep' },
+    { id:'n2-ok', source:'n2', target:'ok',  label:'promotes', sourceHandle:'right',  targetHandle:'bottom-t',type:'smoothstep' },
+    { id:'n1-n2', source:'n1', target:'n2',  label:'replicates',sourceHandle:'bottom',targetHandle:'top',     type:'smoothstep' },
+    { id:'f-ok',  source:'fail',target:'ok', label:'detected', sourceHandle:'bottom', targetHandle:'top',     type:'smoothstep' },
+  ],
+  steps: [
+    { label:'Replication for Fault Tolerance', description:'Every write to Node 1 is replicated to Node 2 — two copies means one can fail safely', activeNodes:['n1','n2'], animatedEdges:['n1-n2'], edgeColor:{'n1-n2':C.primary} },
+    { label:'Node 1 Crashes', description:'Hardware failure, OOM, or network partition — Node 1 becomes unavailable', activeNodes:['n1','fail'], animatedEdges:['n1-f'], edgeColor:{'n1-f':C.red} },
+    { label:'Failure Detected', description:'Health checks or heartbeat timeout — cluster detects Node 1 is down within seconds', activeNodes:['fail','ok'], animatedEdges:['f-ok'], edgeColor:{'f-ok':C.orange} },
+    { label:'Node 2 Promotes', description:'Node 2 is promoted to primary — it already has all the data from replication', activeNodes:['n2','ok'], animatedEdges:['n2-ok'], edgeColor:{'n2-ok':C.green} },
+    { label:'Zero Data Loss', description:'Because data was replicated before crash — no transactions lost. System continues with minimal downtime', activeNodes:['ok'], animatedEdges:[], edgeColor:{}, nodeOverride:{'ok':{hit:true}} },
+  ],
+};
+
+export const dsTransactionsDef: FlowDef = {
+  nodes: [
+    { id:'svc', label:'Service',    sublabel:'Transaction init', icon:(a)=>srv(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF'), position:{x:20,y:170},  mobilePosition:{x:10,y:170} },
+    { id:'2pc', label:'2PC',        sublabel:'Two-phase commit', icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','2PC'), position:{x:230,y:60},  mobilePosition:{x:160,y:60} },
+    { id:'saga',label:'Saga',       sublabel:'Compensating txn', icon:(a)=>box(a?C.green:'#86efac',a?C.greenBg:'#f0fff4','SAGA'), position:{x:230,y:280}, mobilePosition:{x:160,y:280} },
+    { id:'ok',  label:'Committed',  sublabel:'All or nothing',   icon:(a)=>box(a?C.blue:'#93c5fd', a?C.blueBg:'#eff6ff', 'OK'), position:{x:440,y:170}, mobilePosition:{x:300,y:170} },
+  ],
+  edges: [
+    { id:'s-2',  source:'svc',  target:'2pc', label:'prepare', sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
+    { id:'s-sg', source:'svc',  target:'saga',label:'publish', sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+    { id:'2-ok', source:'2pc',  target:'ok',  label:'commit',  sourceHandle:'right',  targetHandle:'top',     type:'smoothstep' },
+    { id:'sg-ok',source:'saga', target:'ok',  label:'complete',sourceHandle:'right',  targetHandle:'bottom-t',type:'smoothstep' },
+  ],
+  steps: [
+    { label:'Distributed Transaction Problem', description:'Two services must both succeed or both fail — no shared DB to use ACID transactions', activeNodes:['svc'], animatedEdges:[], edgeColor:{} },
+    { label:'2-Phase Commit (2PC)', description:'Phase 1: coordinator asks all nodes "can you commit?" Phase 2: if all say yes, commit; else abort', activeNodes:['svc','2pc'], animatedEdges:['s-2'], edgeColor:{'s-2':C.orange} },
+    { label:'2PC Problems', description:'Blocking protocol — if coordinator crashes during phase 2, participants wait forever (stuck)', activeNodes:['2pc'], animatedEdges:[], edgeColor:{}, nodeOverride:{'2pc':{warn:true}} },
+    { label:'Saga Pattern', description:'Break transaction into steps — each step publishes an event, next step consumes it. On failure, run compensating actions', activeNodes:['svc','saga'], animatedEdges:['s-sg'], edgeColor:{'s-sg':C.green} },
+    { label:'Both Approaches', description:'2PC: strong consistency, blocking. Saga: eventual consistency, non-blocking — Saga preferred for microservices', activeNodes:['2pc','saga','ok'], animatedEdges:['2-ok','sg-ok'], edgeColor:{'2-ok':C.orange,'sg-ok':C.green} },
+  ],
+};
+
 export const distributedSystemsFlowMap: Record<string, FlowDef> = {
   'Distributed Systems Fundamentals':  dsFundamentalsDef,
-  'Architecture and Components':       dsFundamentalsDef,
-  'Communication Between Nodes':       dsFundamentalsDef,
-  'Time, Clocks and Event Ordering':   dsFundamentalsDef,
+  'Architecture and Components':       dsArchComponentsDef,
+  'Communication Between Nodes':       dsCommNodesDef,
+  'Time, Clocks and Event Ordering':   dsClocksOrderingDef,
   'Consistency Models':                dsConsistencyDef,
   'Consensus Algorithms':              consensusDef,
-  'Distributed Transactions':          dsConsistencyDef,
-  'Fault Tolerance and Replication':   dsFundamentalsDef,
+  'Distributed Transactions':          dsTransactionsDef,
+  'Fault Tolerance and Replication':   dsFaultToleranceDef,
   'Partition Tolerance and CAP Theorem': capTheoremDsDef,
   'Observability in Distributed Systems': dsFundamentalsDef,
 };

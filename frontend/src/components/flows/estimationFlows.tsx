@@ -116,15 +116,81 @@ export const backOfEnvelopeDef: FlowDef = {
   ],
 };
 
+export const cpuMemoryEstimationDef: FlowDef = {
+  nodes: [
+    { id:'rps',  label:'30K RPS',   sublabel:'Peak load',         icon:(a)=>box(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF','RPS'), position:{x:20,y:170},  mobilePosition:{x:10,y:170} },
+    { id:'cpu',  label:'CPU',       sublabel:'Per server',         icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','CPU'), position:{x:230,y:60},  mobilePosition:{x:160,y:60} },
+    { id:'mem',  label:'Memory',    sublabel:'RAM per server',     icon:(a)=>box(a?C.blue:'#93c5fd', a?C.blueBg:'#eff6ff','MEM'),   position:{x:230,y:280}, mobilePosition:{x:160,y:280} },
+    { id:'srv',  label:'Fleet',     sublabel:'# servers',          icon:(a)=>srv(a?C.green:'#86efac',a?C.greenBg:'#f0fff4'),         position:{x:450,y:170}, mobilePosition:{x:310,y:170} },
+  ],
+  edges: [
+    { id:'r-c',  source:'rps', target:'cpu', label:'÷ capacity',  sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
+    { id:'r-m',  source:'rps', target:'mem', label:'× per req',   sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+    { id:'c-s',  source:'cpu', target:'srv', label:'size',        sourceHandle:'right',  targetHandle:'top',     type:'smoothstep' },
+    { id:'m-s',  source:'mem', target:'srv', label:'size',        sourceHandle:'right',  targetHandle:'bottom-t',type:'smoothstep' },
+  ],
+  steps: [
+    { label:'CPU Estimation', description:'Each server handles ~1,000 RPS at 50% CPU. 30K RPS needs 30 servers minimum', activeNodes:['rps','cpu'], animatedEdges:['r-c'], edgeColor:{'r-c':C.orange} },
+    { label:'Memory Estimation', description:'Each request uses ~1MB memory (connections + data). 1,000 concurrent = 1GB RAM per server', activeNodes:['rps','mem'], animatedEdges:['r-m'], edgeColor:{'r-m':C.blue} },
+    { label:'Size the Fleet for CPU', description:'30K RPS ÷ 1K per server = 30 servers. Add 30% headroom = 40 servers', activeNodes:['cpu','srv'], animatedEdges:['c-s'], edgeColor:{'c-s':C.green} },
+    { label:'Size the Fleet for Memory', description:'Cross-check: 40 servers × 8GB RAM = 320GB available. 30K concurrent × 1MB = 30GB needed — OK', activeNodes:['mem','srv'], animatedEdges:['m-s'], edgeColor:{'m-s':C.green} },
+    { label:'Bottleneck Wins', description:'Take the larger of CPU or memory requirement — the bottleneck determines your fleet size', activeNodes:['rps','cpu','mem','srv'], animatedEdges:['r-c','r-m','c-s','m-s'], edgeColor:{'r-c':C.orange,'r-m':C.blue,'c-s':C.green,'m-s':C.green} },
+  ],
+};
+
+export const userWorkloadEstimationDef: FlowDef = {
+  nodes: [
+    { id:'dau',  label:'DAU',        sublabel:'100M users/day',   icon:(a)=>box(a?C.primary:'#C4B5FD',a?C.primaryBg:'#F5F3FF','DAU'), position:{x:20,y:170},  mobilePosition:{x:10,y:170} },
+    { id:'read', label:'Read Load',  sublabel:'80% of requests',  icon:(a)=>box(a?C.blue:'#93c5fd', a?C.blueBg:'#eff6ff','RD'),    position:{x:240,y:60},  mobilePosition:{x:160,y:60} },
+    { id:'wrt',  label:'Write Load', sublabel:'20% of requests',  icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','WR'), position:{x:240,y:280}, mobilePosition:{x:160,y:280} },
+    { id:'peak', label:'Peak Hours', sublabel:'3× multiplier',    icon:(a)=>box(a?C.red:'#fca5a5', a?C.redBg:'#fff5f5','3×'),     position:{x:450,y:170}, mobilePosition:{x:310,y:170} },
+  ],
+  edges: [
+    { id:'d-r',  source:'dau', target:'read', label:'80/20 split', sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
+    { id:'d-w',  source:'dau', target:'wrt',  label:'80/20 split', sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+    { id:'r-p',  source:'read',target:'peak', label:'× 3 peak',    sourceHandle:'right',  targetHandle:'top',     type:'smoothstep' },
+    { id:'w-p',  source:'wrt', target:'peak', label:'× 3 peak',    sourceHandle:'right',  targetHandle:'bottom-t',type:'smoothstep' },
+  ],
+  steps: [
+    { label:'Read/Write Ratio', description:'Most apps are 80% reads, 20% writes — read-heavy systems need read replicas, caches', activeNodes:['dau','read','wrt'], animatedEdges:['d-r','d-w'], edgeColor:{'d-r':C.blue,'d-w':C.orange} },
+    { label:'Read Traffic', description:'100M DAU × 10 reads/day × 80% = 800M reads/day ÷ 86400 ≈ 9,250 read RPS', activeNodes:['read'], animatedEdges:['d-r'], edgeColor:{'d-r':C.blue} },
+    { label:'Write Traffic', description:'100M DAU × 2 writes/day × 20% = 200M writes/day ÷ 86400 ≈ 2,315 write RPS', activeNodes:['wrt'], animatedEdges:['d-w'], edgeColor:{'d-w':C.orange} },
+    { label:'Peak Multiplier', description:'Apply 2-3× multiplier for peak hours — design for 27K read + 7K write RPS at peak', activeNodes:['read','wrt','peak'], animatedEdges:['r-p','w-p'], edgeColor:{'r-p':C.red,'w-p':C.red} },
+    { label:'Design Implications', description:'9K read RPS → read replicas + cache. 2K write RPS → single primary DB is fine initially', activeNodes:['dau','read','wrt','peak'], animatedEdges:['d-r','d-w','r-p','w-p'], edgeColor:{'d-r':C.blue,'d-w':C.orange,'r-p':C.red,'w-p':C.red} },
+  ],
+};
+
+export const resourceUtilizationDef: FlowDef = {
+  nodes: [
+    { id:'cur',  label:'Current',    sublabel:'60% util',         icon:(a)=>box(a?C.green:'#86efac',a?C.greenBg:'#f0fff4','60%'), position:{x:20,y:170},  mobilePosition:{x:10,y:170} },
+    { id:'hi',   label:'High Util.', sublabel:'>80% — danger',    icon:(a)=>box(a?C.red:'#fca5a5', a?C.redBg:'#fff5f5', '80%'), position:{x:240,y:60},  mobilePosition:{x:160,y:60} },
+    { id:'lo',   label:'Low Util.',  sublabel:'<20% — waste',     icon:(a)=>box(a?C.orange:'#fdba74',a?C.orangeBg:'#fff7ed','20%'), position:{x:240,y:280}, mobilePosition:{x:160,y:280} },
+    { id:'opt',  label:'Optimized',  sublabel:'40-70% sweet spot', icon:(a)=>box(a?C.blue:'#93c5fd',a?C.blueBg:'#eff6ff','OPT'), position:{x:450,y:170}, mobilePosition:{x:310,y:170} },
+  ],
+  edges: [
+    { id:'c-h',  source:'cur', target:'hi',  label:'spike',    sourceHandle:'top-s',  targetHandle:'left',    type:'smoothstep' },
+    { id:'c-l',  source:'cur', target:'lo',  label:'idle',     sourceHandle:'bottom', targetHandle:'left',    type:'smoothstep' },
+    { id:'h-o',  source:'hi',  target:'opt', label:'scale out',sourceHandle:'right',  targetHandle:'top',     type:'smoothstep' },
+    { id:'l-o',  source:'lo',  target:'opt', label:'scale in', sourceHandle:'right',  targetHandle:'bottom-t',type:'smoothstep' },
+  ],
+  steps: [
+    { label:'Target Utilization: 40-70%', description:'Keep servers at 40-70% utilization — headroom for spikes, not wasteful', activeNodes:['cur'], animatedEdges:[], edgeColor:{} },
+    { label:'High Utilization (>80%)', description:'Response times spike, errors increase — scale out immediately when sustained above 80%', activeNodes:['cur','hi'], animatedEdges:['c-h'], edgeColor:{'c-h':C.red} },
+    { label:'Low Utilization (<20%)', description:'Paying for idle capacity — scale in to save cost on cloud infrastructure', activeNodes:['cur','lo'], animatedEdges:['c-l'], edgeColor:{'c-l':C.orange} },
+    { label:'Auto-Scale Keeps It Optimal', description:'CloudWatch / Prometheus triggers scale-out at 70%, scale-in at 30%', activeNodes:['hi','lo','opt'], animatedEdges:['h-o','l-o'], edgeColor:{'h-o':C.green,'l-o':C.green} },
+    { label:'Cost vs Performance Balance', description:'Right-sizing saves 30-50% cloud cost while keeping latency SLOs met', activeNodes:['opt'], animatedEdges:[], edgeColor:{}, nodeOverride:{'opt':{hit:true}} },
+  ],
+};
+
 export const estimationFlowMap: Record<string, FlowDef> = {
   'Estimation Fundamentals':              estFundamentalsDef,
   'Traffic Estimation (RPS)':             trafficEstimationDef,
-  'User and Workload Estimation':         trafficEstimationDef,
+  'User and Workload Estimation':         userWorkloadEstimationDef,
   'Storage Capacity Estimation':          storageEstimationDef,
   'Bandwidth Estimation':                 bandwidthEstimationDef,
-  'CPU and Memory Estimation':            estFundamentalsDef,
+  'CPU and Memory Estimation':            cpuMemoryEstimationDef,
   'Peak Load and Traffic Forecasting':    trafficEstimationDef,
   'Back-of-the-Envelope Calculations':    backOfEnvelopeDef,
-  'Resource Utilization and Optimization':estFundamentalsDef,
+  'Resource Utilization and Optimization':resourceUtilizationDef,
   'Full Estimation Walkthroughs':         backOfEnvelopeDef,
 };
