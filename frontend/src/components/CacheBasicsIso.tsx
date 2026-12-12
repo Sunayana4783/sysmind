@@ -84,42 +84,92 @@ const NODES = [
 ];
 
 // ── Rounded-cube SVG node ──────────────────────────────────────────────────────
+// Proper isometric cube: flat hexagon sides with small corner radius
 const CubeNode: React.FC<{
   size: number; top: string; left: string; right: string;
   shadow: string; active: boolean; children: React.ReactNode;
 }> = ({ size:s, top, left, right, shadow, active, children }) => {
-  const h = s * 0.866;
-  const cx = s*0.5, cy = h*0.5;
-  // Rounded hexagon path
-  const hex = `M${s*.5} 0 Q${s*.74} 0 ${s*.94} ${h*.25} Q${s} ${h*.38} ${s} ${h*.5} Q${s} ${h*.62} ${s*.94} ${h*.75} Q${s*.74} ${h} ${s*.5} ${h} Q${s*.26} ${h} ${s*.06} ${h*.75} Q0 ${h*.62} 0 ${h*.5} Q0 ${h*.38} ${s*.06} ${h*.25} Q${s*.26} 0 ${s*.5} 0 Z`;
-  const topFace   = `M${s*.5} 0 Q${s*.74} 0 ${s*.94} ${h*.25} Q${s} ${h*.38} ${s} ${h*.5} L${cx} ${cy} L0 ${h*.5} Q0 ${h*.38} ${s*.06} ${h*.25} Q${s*.26} 0 ${s*.5} 0 Z`;
-  const leftFace  = `M0 ${h*.5} L${cx} ${cy} L${cx} ${h} Q${s*.26} ${h} ${s*.06} ${h*.75} Q0 ${h*.62} 0 ${h*.5} Z`;
-  const rightFace = `M${s} ${h*.5} L${cx} ${cy} L${cx} ${h} Q${s*.74} ${h} ${s*.94} ${h*.75} Q${s} ${h*.62} ${s} ${h*.5} Z`;
+  const h = s * 0.866; // height = side * √3/2
+  const r = s * 0.06;  // small corner rounding — just enough to look polished
+
+  // 6 corner points of a regular hexagon (flat-top orientation)
+  // cx=s/2, with vertices at top-left, top-right, right, bottom-right, bottom-left, left
+  const pts = [
+    [s*0.5,   0    ],   // top
+    [s*0.933, h*0.25],  // top-right
+    [s*0.933, h*0.75],  // bottom-right
+    [s*0.5,   h    ],   // bottom
+    [s*0.067, h*0.75],  // bottom-left
+    [s*0.067, h*0.25],  // top-left
+  ];
+
+  // Build rounded hexagon path: line between points, small arc at each corner
+  const roundedHex = pts.map((p, i) => {
+    const prev = pts[(i + pts.length - 1) % pts.length];
+    const next = pts[(i + 1) % pts.length];
+    const dx1 = p[0] - prev[0], dy1 = p[1] - prev[1];
+    const dx2 = next[0] - p[0], dy2 = next[1] - p[1];
+    const len1 = Math.sqrt(dx1*dx1 + dy1*dy1);
+    const len2 = Math.sqrt(dx2*dx2 + dy2*dy2);
+    const t1 = Math.min(r, len1/2);
+    const t2 = Math.min(r, len2/2);
+    const inx = p[0] - (dx1/len1)*t1;
+    const iny = p[1] - (dy1/len1)*t1;
+    const outx = p[0] + (dx2/len2)*t2;
+    const outy = p[1] + (dy2/len2)*t2;
+    return `${i===0?'M':'L'}${inx.toFixed(2)},${iny.toFixed(2)} Q${p[0].toFixed(2)},${p[1].toFixed(2)} ${outx.toFixed(2)},${outy.toFixed(2)}`;
+  }).join(' ') + ' Z';
+
+  // Centre point for face dividers
+  const cx = s * 0.5, cy = h * 0.5;
+
+  // Top face: top → top-right → centre → top-left → top (rounded edges)
+  const topFace = `M${s*0.5},0 L${s*0.933},${h*0.25} L${cx},${cy} L${s*0.067},${h*0.25} Z`;
+  // Left face: top-left → centre → bottom → bottom-left
+  const leftFace = `M${s*0.067},${h*0.25} L${cx},${cy} L${s*0.5},${h} L${s*0.067},${h*0.75} Z`;
+  // Right face: top-right → bottom-right → bottom → centre
+  const rightFace = `M${s*0.933},${h*0.25} L${s*0.933},${h*0.75} L${s*0.5},${h} L${cx},${cy} Z`;
+
   return (
     <div style={{ position:'relative', width:s, height:h, flexShrink:0 }}>
       <svg width={s} height={h} viewBox={`0 0 ${s} ${h}`}
-        style={{ position:'absolute', inset:0,
-          filter: active ? `drop-shadow(0 8px 22px ${shadow})` : `drop-shadow(0 4px 10px rgba(0,0,0,0.2))` }}>
+        style={{
+          position:'absolute', inset:0,
+          filter: active
+            ? `drop-shadow(0 8px 20px ${shadow})`
+            : `drop-shadow(0 4px 10px rgba(0,0,0,0.22))`,
+          overflow: 'visible',
+        }}>
+        {/* Three cube faces */}
         <path d={topFace}   fill={top}/>
         <path d={leftFace}  fill={left}/>
         <path d={rightFace} fill={right}/>
-        <line x1={cx} y1={cy} x2={cx} y2={h}    stroke="rgba(0,0,0,0.1)" strokeWidth="1"/>
-        <line x1={cx} y1={cy} x2={0}  y2={h*.5}  stroke="rgba(0,0,0,0.07)" strokeWidth="1"/>
-        <line x1={cx} y1={cy} x2={s}  y2={h*.5}  stroke="rgba(0,0,0,0.07)" strokeWidth="1"/>
-        <path d={hex} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.5"/>
+        {/* Face dividers */}
+        <line x1={cx} y1={0}    x2={cx} y2={cy}    stroke="rgba(0,0,0,0.08)" strokeWidth="0.8"/>
+        <line x1={cx} y1={cy}   x2={cx} y2={h}     stroke="rgba(0,0,0,0.12)" strokeWidth="1"/>
+        <line x1={s*0.067} y1={h*0.25} x2={cx} y2={cy} stroke="rgba(0,0,0,0.08)" strokeWidth="0.8"/>
+        <line x1={s*0.933} y1={h*0.25} x2={cx} y2={cy} stroke="rgba(0,0,0,0.08)" strokeWidth="0.8"/>
+        {/* Top-face highlight */}
+        <path d={topFace} fill="rgba(255,255,255,0.12)"/>
+        {/* Outer rounded border */}
+        <path d={roundedHex} fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5"/>
+        {/* Active glow ring */}
         {active && (
-          <path d={hex} fill="none" stroke={top} strokeWidth="3.5" opacity="0.35">
-            <animate attributeName="opacity" values="0.35;0.75;0.35" dur="1.5s" repeatCount="indefinite"/>
-            <animate attributeName="stroke-width" values="3.5;6;3.5" dur="1.5s" repeatCount="indefinite"/>
+          <path d={roundedHex} fill="none" stroke={top} strokeWidth="3" opacity="0.4">
+            <animate attributeName="opacity" values="0.4;0.8;0.4" dur="1.5s" repeatCount="indefinite"/>
+            <animate attributeName="stroke-width" values="3;5;3" dur="1.5s" repeatCount="indefinite"/>
           </path>
         )}
       </svg>
+      {/* Icon */}
       <div style={{
         position:'absolute', inset:0,
         display:'flex', alignItems:'center', justifyContent:'center',
-        paddingBottom:'8%', pointerEvents:'none',
-        filter:'drop-shadow(0 2px 5px rgba(0,0,0,0.35))',
-      }}>{children}</div>
+        paddingBottom:'10%', pointerEvents:'none',
+        filter:'drop-shadow(0 2px 4px rgba(0,0,0,0.3))',
+      }}>
+        {children}
+      </div>
     </div>
   );
 };
