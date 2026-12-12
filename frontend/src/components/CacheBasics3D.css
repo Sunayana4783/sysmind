@@ -137,7 +137,55 @@
   .cb3d-ctrl-btn { width: 30px; height: 30px; font-size: 0.85rem; }
 }
 
-/* ── Fallback ─────────────────────────────────────────────────────────────── */
+/* ── Node labels (CSS positioned over canvas) ────────────────────────────── */
+.cb3d-node-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  text-align: center;
+  user-select: none;
+}
+.cb3d-node-label__name {
+  font-size: 11px;
+  font-weight: 800;
+  font-family: system-ui, sans-serif;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(255,255,255,0.9);
+}
+.cb3d-node-label__sub {
+  font-size: 8px;
+  color: #716B7A;
+  font-family: system-ui, sans-serif;
+  white-space: nowrap;
+  margin-top: 1px;
+}
+
+/* ── Packet tag ──────────────────────────────────────────────────────────── */
+.cb3d-pkt-tag {
+  position: absolute;
+  font-size: 8px;
+  font-weight: 800;
+  color: white;
+  padding: 2px 7px;
+  border-radius: 8px;
+  pointer-events: none;
+  font-family: system-ui, sans-serif;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  animation: cb3dPktMove 1.4s ease-in-out forwards;
+}
+/* Position packet tag along each path */
+.cb3d-pkt-tag--0 { left: 23%; top: 50%; }
+.cb3d-pkt-tag--1 { left: 55%; top: 38%; }
+.cb3d-pkt-tag--2 { left: 55%; top: 38%; }
+.cb3d-pkt-tag--3 { left: 50%; top: 60%; }
+.cb3d-pkt-tag--4 { left: 50%; top: 60%; }
+
+@keyframes cb3dPktMove {
+  0%   { opacity: 0; transform: scale(0.7); }
+  15%  { opacity: 1; transform: scale(1); }
+  85%  { opacity: 1; }
+  100% { opacity: 0; }
+}
 .cb3d-fallback {
   height: 420px;
   display: flex;
