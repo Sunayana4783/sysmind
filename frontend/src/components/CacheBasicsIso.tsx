@@ -1,7 +1,8 @@
 /**
- * CacheBasicsIso — CSS isometric diagram, inspired by designedtoscale.app
- * Pure CSS 3D transforms + SVG icons + GSAP animations.
- * No WebGL, no Three.js, works on all devices.
+ * CacheBasicsIso — CSS isometric diagram, designedtoscale.app style.
+ * Absolute SVG connections between node centers.
+ * Click any node to jump to its relevant step.
+ * GSAP packet animation along paths.
  */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import gsap from 'gsap';
@@ -10,135 +11,156 @@ import './CacheBasicsIso.css';
 // ── Steps ──────────────────────────────────────────────────────────────────────
 interface Step {
   id: number; label: string; desc: string;
-  active: string[]; cs: 'idle' | 'hit' | 'miss'; srvLabel: string;
-  packet: { path: string; color: string; tag: string; dur: number } | null;
+  active: string[]; cs: 'idle'|'hit'|'miss'; srvLabel: string;
+  pkt: { from: string; to: string; color: string; tag: string } | null;
+  nodeStep: Record<string, number>;      // which step clicking a node jumps to
 }
 const STEPS: Step[] = [
-  { id:0, label:'User Request',   desc:'User sends a data request to the application server',              active:['user','server'],              cs:'idle', srvLabel:'App Server',    packet:{ path:'user-server',  color:'#7C5CFC', tag:'GET /data', dur:1.1 } },
-  { id:1, label:'Check Cache',    desc:'App server checks Redis before hitting the database',              active:['server','cache'],             cs:'idle', srvLabel:'App Server',    packet:{ path:'server-cache', color:'#7C5CFC', tag:'LOOKUP',   dur:1.0 } },
-  { id:2, label:'Cache Hit',      desc:'Data found in cache — returned in <1ms, no database needed',      active:['cache','server','user'],      cs:'hit',  srvLabel:'App Server',    packet:{ path:'cache-server', color:'#22c55e', tag:'HIT <1ms', dur:1.0 } },
-  { id:3, label:'Cache Miss',     desc:'Not in cache — must query the database',                           active:['server','db'],                cs:'miss', srvLabel:'App Server',    packet:{ path:'server-db',    color:'#ef4444', tag:'QUERY',    dur:1.1 } },
-  { id:4, label:'Store & Return', desc:'DB result stored in cache for next request, then returned to user',active:['db','server','cache','user'], cs:'idle', srvLabel:'Stores result', packet:{ path:'db-server',    color:'#22c55e', tag:'DATA',     dur:1.0 } },
+  { id:0, label:'User Request',   desc:'User sends a data request to the application server',              active:['user','server'],              cs:'idle', srvLabel:'App Server',    pkt:{from:'user',  to:'server', color:'#7C5CFC', tag:'GET /data'}, nodeStep:{user:0,server:0,cache:1,db:3}  },
+  { id:1, label:'Check Cache',    desc:'App server checks Redis before hitting the database',              active:['server','cache'],             cs:'idle', srvLabel:'App Server',    pkt:{from:'server',to:'cache',  color:'#7C5CFC', tag:'LOOKUP'  }, nodeStep:{user:0,server:1,cache:2,db:3}  },
+  { id:2, label:'Cache Hit',      desc:'Data found in cache — returned in <1ms, no database needed',      active:['cache','server','user'],      cs:'hit',  srvLabel:'App Server',    pkt:{from:'cache', to:'server', color:'#22c55e', tag:'HIT <1ms'}, nodeStep:{user:0,server:2,cache:2,db:3}  },
+  { id:3, label:'Cache Miss',     desc:'Not in cache — must query the database',                           active:['server','db'],                cs:'miss', srvLabel:'App Server',    pkt:{from:'server',to:'db',     color:'#ef4444', tag:'QUERY'   }, nodeStep:{user:0,server:3,cache:1,db:4}  },
+  { id:4, label:'Store & Return', desc:'DB result stored in cache for next request, then returned to user',active:['db','server','cache','user'], cs:'idle', srvLabel:'Stores result', pkt:{from:'db',    to:'server', color:'#22c55e', tag:'DATA'    }, nodeStep:{user:4,server:4,cache:4,db:4}  },
 ];
+
+// ── Node layout (percentage of stage 100%×100%) ────────────────────────────────
+// These are CENTER positions of each node
+const NODE_POS: Record<string,{cx:number;cy:number}> = {
+  user:   { cx: 14, cy: 54 },
+  server: { cx: 42, cy: 42 },
+  cache:  { cx: 70, cy: 20 },
+  db:     { cx: 70, cy: 70 },
+};
 
 // ── SVG Icons ──────────────────────────────────────────────────────────────────
 const UserIcon = () => (
-  <svg viewBox="0 0 48 48" fill="none" width="36" height="36">
-    <circle cx="24" cy="16" r="8" fill="#6366F1" opacity="0.9"/>
-    <ellipse cx="24" cy="16" rx="8" ry="8" fill="#818CF8" opacity="0.3"/>
-    <path d="M8 40c0-8.837 7.163-16 16-16s16 7.163 16 16" stroke="#6366F1" strokeWidth="3" strokeLinecap="round" fill="none"/>
-    {/* multiple users hint */}
-    <circle cx="10" cy="20" r="5" fill="#A5B4FC" opacity="0.6"/>
-    <circle cx="38" cy="20" r="5" fill="#A5B4FC" opacity="0.6"/>
+  <svg width="38" height="38" viewBox="0 0 44 44" fill="none">
+    <circle cx="22" cy="14" r="7" fill="white" opacity="0.95"/>
+    <path d="M6 40c0-8.84 7.16-16 16-16s16 7.16 16 16" stroke="white" strokeWidth="3" strokeLinecap="round" fill="none" opacity="0.9"/>
+    <circle cx="10" cy="22" r="4" fill="white" opacity="0.4"/>
+    <circle cx="34" cy="22" r="4" fill="white" opacity="0.4"/>
   </svg>
 );
-
 const ServerIcon = () => (
-  <svg viewBox="0 0 48 48" fill="none" width="36" height="36">
-    <rect x="6" y="8"  width="36" height="10" rx="3" fill="#6366F1" opacity="0.9"/>
-    <rect x="6" y="21" width="36" height="10" rx="3" fill="#818CF8" opacity="0.75"/>
-    <rect x="6" y="34" width="36" height="10" rx="3" fill="#A5B4FC" opacity="0.6"/>
-    <circle cx="38" cy="13" r="2.5" fill="#22c55e"/>
-    <circle cx="38" cy="26" r="2.5" fill="#fbbf24"/>
-    <circle cx="38" cy="39" r="2.5" fill="#A5B4FC"/>
-    <rect x="10" y="11" width="16" height="4" rx="1" fill="white" opacity="0.3"/>
+  <svg width="38" height="38" viewBox="0 0 44 44" fill="none">
+    <rect x="4" y="6"  width="36" height="9" rx="3" fill="white" opacity="0.95"/>
+    <rect x="4" y="18" width="36" height="9" rx="3" fill="white" opacity="0.75"/>
+    <rect x="4" y="30" width="36" height="9" rx="3" fill="white" opacity="0.55"/>
+    <circle cx="35" cy="10.5" r="2.5" fill="#22c55e"/>
+    <circle cx="35" cy="22.5" r="2.5" fill="#fbbf24"/>
+    <rect x="8" y="8.5" width="14" height="4" rx="1" fill="white" opacity="0.4"/>
+  </svg>
+);
+const CacheIcon = ({ cs }: { cs:'idle'|'hit'|'miss' }) => (
+  <svg width="38" height="38" viewBox="0 0 44 44" fill="none">
+    <path d="M26 4L14 24h10l-4 16 16-20H26L30 4z" fill="white" opacity="0.95"/>
+    {cs==='hit' && <circle cx="36" cy="8" r="5" fill="#22c55e"/>}
+    {cs==='hit' && <path d="M34 8l1.5 1.5L38 6" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>}
+    {cs==='miss' && <path d="M32 4l6 6M38 4l-6 6" stroke="#ef4444" strokeWidth="2.5" strokeLinecap="round"/>}
+  </svg>
+);
+const DbIcon = () => (
+  <svg width="38" height="38" viewBox="0 0 44 44" fill="none">
+    <ellipse cx="22" cy="10" rx="14" ry="5.5" fill="white" opacity="0.95"/>
+    <rect x="8" y="10" width="28" height="20" fill="white" opacity="0.7"/>
+    <ellipse cx="22" cy="30" rx="14" ry="5.5" fill="white" opacity="0.9"/>
+    <ellipse cx="22" cy="18" rx="14" ry="4" fill="white" opacity="0.25"/>
+    <line x1="8" y1="16" x2="36" y2="16" stroke="white" strokeWidth="1" opacity="0.4"/>
+    <line x1="8" y1="22" x2="36" y2="22" stroke="white" strokeWidth="1" opacity="0.4"/>
   </svg>
 );
 
-const CacheIcon = ({ state }: { state: 'idle'|'hit'|'miss' }) => {
-  const col = state==='hit' ? '#22c55e' : state==='miss' ? '#ef4444' : '#10b981';
-  const col2 = state==='hit' ? '#86efac' : state==='miss' ? '#fca5a5' : '#6ee7b7';
+// ── Node config ────────────────────────────────────────────────────────────────
+interface NodeCfg {
+  id: string; label: string; sub: string;
+  bg: string; activeBg: string; shadow: string;
+  icon: (cs:'idle'|'hit'|'miss') => React.ReactNode;
+}
+const NODE_CFG: NodeCfg[] = [
+  { id:'user',   label:'Users',    sub:'Browser / App',
+    bg:'#818CF8', activeBg:'#4F46E5', shadow:'rgba(79,70,229,0.4)',
+    icon:()=><UserIcon/> },
+  { id:'server', label:'App Server', sub:'Business Logic',
+    bg:'#38BDF8', activeBg:'#0284C7', shadow:'rgba(2,132,199,0.4)',
+    icon:()=><ServerIcon/> },
+  { id:'cache',  label:'Cache',    sub:'in memory',
+    bg:'#34D399', activeBg:'#059669', shadow:'rgba(5,150,105,0.4)',
+    icon:(cs)=><CacheIcon cs={cs}/> },
+  { id:'db',     label:'Database', sub:'Source of Truth',
+    bg:'#A78BFA', activeBg:'#7C3AED', shadow:'rgba(124,58,237,0.4)',
+    icon:()=><DbIcon/> },
+];
+
+// ── Connection definitions ─────────────────────────────────────────────────────
+interface ConnDef { id:string; from:string; to:string }
+const CONNS: ConnDef[] = [
+  { id:'user-server',  from:'user',   to:'server' },
+  { id:'server-cache', from:'server', to:'cache'  },
+  { id:'server-db',    from:'server', to:'db'     },
+];
+
+// ── SVG connection line ────────────────────────────────────────────────────────
+interface ConnProps { def:ConnDef; active:boolean; color:string; stageW:number; stageH:number; }
+const ConnLine: React.FC<ConnProps> = ({ def, active, color, stageW, stageH }) => {
+  const f = NODE_POS[def.from], t = NODE_POS[def.to];
+  const HEX_R = 46; // px — radius of hex to offset line start/end
+  const x1 = f.cx/100*stageW, y1 = f.cy/100*stageH;
+  const x2 = t.cx/100*stageW, y2 = t.cy/100*stageH;
+  const dx = x2-x1, dy = y2-y1;
+  const len = Math.sqrt(dx*dx+dy*dy);
+  const ux = dx/len, uy = dy/len;
+  const sx = x1+ux*HEX_R, sy = y1+uy*HEX_R;
+  const ex = x2-ux*HEX_R, ey = y2-uy*HEX_R;
+  const mid = `M${sx},${sy} L${ex},${ey}`;
+  const id = `arr-${def.id}`;
+  const c = active ? color : '#C4B5FD';
+  const dash = active ? '10 6' : '5 5';
+
   return (
-    <svg viewBox="0 0 48 48" fill="none" width="36" height="36">
-      {/* lightning bolt */}
-      <path d="M28 6L16 26h10l-4 16 16-22H28L32 6z" fill={col} opacity="0.9"/>
-      <path d="M28 6L16 26h10l-4 16 16-22H28L32 6z" fill={col2} opacity="0.3" transform="translate(1,1)"/>
-      {state==='hit'  && <circle cx="38" cy="10" r="5" fill="#22c55e" opacity="0.9"/>}
-      {state==='miss' && <path d="M34 6l8 8M42 6l-8 8" stroke="#ef4444" strokeWidth="2.5" strokeLinecap="round"/>}
+    <svg style={{ position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none',overflow:'visible' }}>
+      <defs>
+        <marker id={id} viewBox="0 0 10 10" refX="8" refY="5"
+          markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 1.5 L8 5 L0 8.5z" fill={c}/>
+        </marker>
+      </defs>
+      <path d={mid} stroke={c} strokeWidth={active?2.8:1.6}
+        strokeDasharray={dash} fill="none"
+        markerEnd={`url(#${id})`}
+        style={{ transition:'stroke 0.3s, stroke-width 0.3s' }}>
+        {active && (
+          <animate attributeName="stroke-dashoffset"
+            from="160" to="-20" dur="1.2s" repeatCount="indefinite"/>
+        )}
+      </path>
     </svg>
   );
 };
-
-const DatabaseIcon = () => (
-  <svg viewBox="0 0 48 48" fill="none" width="36" height="36">
-    <ellipse cx="24" cy="12" rx="16" ry="6" fill="#8B5CF6" opacity="0.9"/>
-    <rect x="8" y="12" width="32" height="20" fill="#7C3AED" opacity="0.75"/>
-    <ellipse cx="24" cy="32" rx="16" ry="6" fill="#6D28D9" opacity="0.9"/>
-    <ellipse cx="24" cy="20" rx="16" ry="4" fill="#A78BFA" opacity="0.4"/>
-    <line x1="8" y1="18" x2="40" y2="18" stroke="#C4B5FD" strokeWidth="1" opacity="0.5"/>
-    <line x1="8" y1="24" x2="40" y2="24" stroke="#C4B5FD" strokeWidth="1" opacity="0.5"/>
-  </svg>
-);
-
-// ── Hexagon shape component ────────────────────────────────────────────────────
-interface HexNodeProps {
-  id: string; label: string; sub: string;
-  color: string; borderColor: string; glowColor: string;
-  active: boolean; icon: React.ReactNode;
-  style?: React.CSSProperties;
-}
-const HexNode: React.FC<HexNodeProps> = ({
-  id, label, sub, color, borderColor, glowColor, active, icon, style
-}) => (
-  <div
-    className={`iso-node iso-node--${id}${active ? ' iso-node--active' : ''}`}
-    style={{
-      '--node-color':       color,
-      '--node-border':      borderColor,
-      '--node-glow':        glowColor,
-    } as React.CSSProperties}
-    id={`iso-node-${id}`}
-  >
-    <div className="iso-node__hex">
-      <div className="iso-node__icon">{icon}</div>
-    </div>
-    <div className="iso-node__label">{label}</div>
-    <div className="iso-node__sub">{sub}</div>
-  </div>
-);
-
-// ── Animated connection line ───────────────────────────────────────────────────
-interface ConnProps {
-  id: string; active: boolean; color: string;
-}
-const Conn: React.FC<ConnProps> = ({ id, active, color }) => (
-  <svg className={`iso-conn iso-conn--${id}${active?' iso-conn--active':''}`}
-    style={{ '--conn-color': color } as React.CSSProperties}
-    aria-hidden="true">
-    <defs>
-      <marker id={`arrow-${id}`} viewBox="0 0 10 10" refX="9" refY="5"
-        markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 0 0 L 10 5 L 0 10 z" fill={active?color:'#C4B5FD'}/>
-      </marker>
-    </defs>
-    <line className="iso-conn__line"
-      x1="0%" y1="50%" x2="100%" y2="50%"
-      stroke={active?color:'#C4B5FD'}
-      strokeWidth={active?2.5:1.5}
-      strokeDasharray={active?"8 5":"4 4"}
-      markerEnd={`url(#arrow-${id})`}
-    />
-    {active && <line className="iso-conn__pulse"
-      x1="0%" y1="50%" x2="100%" y2="50%"
-      stroke={color} strokeWidth="3" strokeDasharray="6 100" opacity="0.7"
-    >
-      <animate attributeName="stroke-dashoffset" from="200" to="-20" dur="1s" repeatCount="indefinite"/>
-    </line>}
-  </svg>
-);
 
 // ── Main component ─────────────────────────────────────────────────────────────
 const CacheBasicsIso: React.FC = () => {
   const [idx,    setIdx]    = useState(0);
   const [paused, setPaused] = useState(false);
   const [done,   setDone]   = useState(false);
-  const [pktPos, setPktPos] = useState({ left: '0%', top: '50%', opacity: 0 });
-  const pktRef  = useRef<HTMLDivElement>(null);
+  const pktRef   = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [stageSize, setStageSize] = useState({ w:800, h:400 });
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const step = STEPS[idx];
 
-  const goTo = useCallback((i: number) => {
+  // Measure stage
+  useEffect(() => {
+    if (!stageRef.current) return;
+    const ro = new ResizeObserver(entries => {
+      const { width, height } = entries[0].contentRect;
+      setStageSize({ w:width, h:height });
+    });
+    ro.observe(stageRef.current);
+    return () => ro.disconnect();
+  }, []);
+
+  const goTo = useCallback((i:number) => {
     setIdx(Math.max(0, Math.min(STEPS.length-1, i)));
     setPaused(true); setDone(false);
   }, []);
@@ -152,101 +174,108 @@ const CacheBasicsIso: React.FC = () => {
     }
     if (!done) return;
     timerRef.current = setTimeout(() => { setIdx(i=>(i+1)%STEPS.length); setDone(false); }, 1800);
-    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+    return () => { if(timerRef.current) clearTimeout(timerRef.current); };
   }, [paused, done]);
 
-  // Animate packet along path when step changes
+  // GSAP packet animation
   useEffect(() => {
-    if (!step.packet || !pktRef.current) return;
-    const paths: Record<string, { start:{l:string;t:string}; end:{l:string;t:string} }> = {
-      'user-server':  { start:{l:'14%',t:'62%'}, end:{l:'38%',t:'52%'} },
-      'server-cache': { start:{l:'42%',t:'48%'}, end:{l:'66%',t:'28%'} },
-      'cache-server': { start:{l:'66%',t:'28%'}, end:{l:'42%',t:'48%'} },
-      'server-db':    { start:{l:'42%',t:'52%'}, end:{l:'66%',t:'72%'} },
-      'db-server':    { start:{l:'66%',t:'72%'}, end:{l:'42%',t:'52%'} },
-    };
-    const p = paths[step.packet.path];
-    if (!p) return;
-
+    if (!step.pkt || !pktRef.current || !stageRef.current) return;
+    const { w, h } = stageSize;
+    const f = NODE_POS[step.pkt.from], t = NODE_POS[step.pkt.to];
+    const x1 = f.cx/100*w, y1 = f.cy/100*h;
+    const x2 = t.cx/100*w, y2 = t.cy/100*h;
     const el = pktRef.current;
     gsap.killTweensOf(el);
-    gsap.set(el, { left:p.start.l, top:p.start.t, opacity:1, scale:1 });
-    gsap.to(el, {
-      left: p.end.l, top: p.end.t,
-      duration: step.packet.dur,
-      ease: 'power2.inOut',
-      onComplete: () => {
-        gsap.to(el, { opacity:0, scale:0.5, duration:0.3, onComplete: () => setDone(true) });
-      }
-    });
-  }, [idx]);
+    gsap.set(el, { x:x1, y:y1, opacity:1, scale:1.2 });
+    const tl = gsap.timeline({ onComplete:()=>{
+      gsap.to(el,{ opacity:0, scale:0.4, duration:0.3, onComplete:()=>setDone(true) });
+    }});
+    tl.to(el, { x:x2, y:y2, duration:step.pkt.tag==='HIT <1ms'?0.7:1.1, ease:'power2.inOut' });
+  }, [idx, stageSize]);
 
-  const nodes: HexNodeProps[] = [
-    {
-      id:'user', label:'Users', sub:'Browser / App',
-      color:'#EEF2FF', borderColor:'#6366F1', glowColor:'rgba(99,102,241,0.3)',
-      active: step.active.includes('user'),
-      icon: <UserIcon/>,
-    },
-    {
-      id:'server', label:step.srvLabel, sub:'Business Logic',
-      color:'#EFF6FF', borderColor:'#3B82F6', glowColor:'rgba(59,130,246,0.3)',
-      active: step.active.includes('server'),
-      icon: <ServerIcon/>,
-    },
-    {
-      id:'cache', label:'Cache',
-      sub: step.cs==='hit' ? 'in memory · HIT ✓' : step.cs==='miss' ? 'MISS ✗' : 'in memory',
-      color: step.cs==='hit' ? '#F0FDF4' : step.cs==='miss' ? '#FEF2F2' : '#ECFDF5',
-      borderColor: step.cs==='hit' ? '#22c55e' : step.cs==='miss' ? '#ef4444' : '#10b981',
-      glowColor: step.cs==='hit' ? 'rgba(34,197,94,0.35)' : step.cs==='miss' ? 'rgba(239,68,68,0.3)' : 'rgba(16,185,129,0.3)',
-      active: step.active.includes('cache'),
-      icon: <CacheIcon state={step.cs}/>,
-    },
-    {
-      id:'db', label:'Database', sub:'Source of Truth',
-      color:'#F5F3FF', borderColor:'#7C3AED', glowColor:'rgba(124,58,237,0.3)',
-      active: step.active.includes('db'),
-      icon: <DatabaseIcon/>,
-    },
-  ];
-
-  const conns = [
-    { id:'user-server',  active: step.active.includes('user')   && step.active.includes('server'), color: '#7C5CFC' },
-    { id:'server-cache', active: step.active.includes('server') && step.active.includes('cache'),  color: step.cs==='hit'?'#22c55e':step.cs==='miss'?'#ef4444':'#7C5CFC' },
-    { id:'server-db',    active: step.active.includes('server') && step.active.includes('db'),     color: '#ef4444' },
-  ];
+  // Which active connections to show
+  const activeConns: Record<string,string> = {};
+  if (step.active.includes('user')   && step.active.includes('server')) activeConns['user-server']  = step.pkt?.color || '#7C5CFC';
+  if (step.active.includes('server') && step.active.includes('cache'))  activeConns['server-cache'] = step.pkt?.color || '#7C5CFC';
+  if (step.active.includes('server') && step.active.includes('db'))     activeConns['server-db']    = step.pkt?.color || '#ef4444';
 
   return (
     <div className="iso-wrapper">
-      {/* Stage */}
-      <div className="iso-stage">
-        {/* Grid background */}
-        <div className="iso-grid" />
 
-        {/* Connections */}
-        {conns.map(c => <Conn key={c.id} id={c.id} active={c.active} color={c.color}/>)}
+      {/* Stage */}
+      <div className="iso-stage" ref={stageRef}>
+        <div className="iso-grid"/>
+
+        {/* SVG connections — rendered under nodes */}
+        {CONNS.map(c => (
+          <ConnLine key={c.id} def={c}
+            active={!!activeConns[c.id]}
+            color={activeConns[c.id] || '#C4B5FD'}
+            stageW={stageSize.w} stageH={stageSize.h}
+          />
+        ))}
 
         {/* Nodes */}
-        {nodes.map(n => <HexNode key={n.id} {...n}/>)}
+        {NODE_CFG.map(n => {
+          const active = step.active.includes(n.id);
+          const pos    = NODE_POS[n.id];
+          const bg     = active ? n.activeBg : n.bg;
+          // sub label
+          let sub = n.id==='server' ? step.srvLabel
+            : n.id==='cache'
+              ? (step.cs==='hit'?'HIT <1ms ✓':step.cs==='miss'?'MISS ✗':'in memory')
+              : n.sub;
+          // which step clicking this node jumps to
+          const targetStep = step.nodeStep[n.id];
 
-        {/* Animated packet dot */}
-        {step.packet && (
-          <div
-            ref={pktRef}
-            className="iso-packet"
-            style={{ background: step.packet.color }}
-          >
-            <span className="iso-packet__tag">{step.packet.tag}</span>
+          return (
+            <div
+              key={n.id}
+              className={`iso-node iso-node--${n.id}${active?' iso-node--active':''}`}
+              style={{
+                left: `${pos.cx}%`,
+                top:  `${pos.cy}%`,
+                '--bg': bg,
+                '--shadow': active ? n.shadow : 'transparent',
+                cursor: 'pointer',
+              } as React.CSSProperties}
+              onClick={() => goTo(targetStep)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={e => e.key==='Enter' && goTo(targetStep)}
+              title={`Jump to: ${STEPS[targetStep]?.label}`}
+            >
+              <div className="iso-node__hex" style={{ background:bg, boxShadow:active?`0 0 0 4px ${n.shadow},0 8px 32px ${n.shadow}`:'none' }}>
+                {n.icon(n.id==='cache'?step.cs:'idle')}
+                {active && <div className="iso-node__ring"/>}
+              </div>
+              <div className="iso-node__label" style={{ color:active?n.activeBg:'#1E1B4B' }}>{n.id==='server'?step.srvLabel:n.label}</div>
+              <div className="iso-node__sub">{sub}</div>
+              {active && <div className="iso-node__badge">active</div>}
+            </div>
+          );
+        })}
+
+        {/* Animated packet */}
+        {step.pkt && (
+          <div ref={pktRef} className="iso-packet" style={{
+            '--pkt-color': step.pkt.color,
+            background: step.pkt.color,
+            boxShadow: `0 0 14px ${step.pkt.color}, 0 0 4px ${step.pkt.color}`,
+          } as React.CSSProperties}>
+            <span className="iso-packet__tag" style={{ background:step.pkt.color }}>{step.pkt.tag}</span>
           </div>
         )}
 
         {/* Cache state chip */}
-        {step.cs !== 'idle' && (
-          <div className={`iso-cache-chip iso-cache-chip--${step.cs}`}>
+        {step.cs!=='idle' && (
+          <div className={`iso-chip iso-chip--${step.cs}`}>
             {step.cs==='hit' ? '⚡ Cache HIT' : '✗ Cache MISS'}
           </div>
         )}
+
+        {/* Click hint */}
+        <div className="iso-hint">Tap any node to jump to that step</div>
       </div>
 
       {/* Info panel */}
@@ -263,7 +292,7 @@ const CacheBasicsIso: React.FC = () => {
         <button className="iso-btn" onClick={()=>goTo(idx-1)} disabled={idx===0}>&#8592; Prev</button>
         <div className="iso-dots">
           {STEPS.map((_,i)=>(
-            <button key={i} className={`iso-dot${i===idx?' iso-dot--active':''}`} onClick={()=>goTo(i)}/>
+            <button key={i} className={`iso-dot${i===idx?' iso-dot--active':''}`} onClick={()=>goTo(i)} aria-label={`Step ${i+1}`}/>
           ))}
         </div>
         <button className="iso-btn iso-btn--play" onClick={()=>setPaused(p=>!p)}>

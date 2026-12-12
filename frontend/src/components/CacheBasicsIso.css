@@ -1,6 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   CacheBasicsIso — CSS Isometric Diagram
-   Inspired by designedtoscale.app — hex nodes, dotted connections, pastel
+   CacheBasicsIso — designedtoscale.app inspired diagram
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ── Wrapper ──────────────────────────────────────────────────────────────── */
@@ -15,7 +14,7 @@
   font-family: system-ui, -apple-system, sans-serif;
 }
 
-/* ── Stage (the diagram area) ─────────────────────────────────────────────── */
+/* ── Stage ────────────────────────────────────────────────────────────────── */
 .iso-stage {
   position: relative;
   height: 440px;
@@ -23,66 +22,60 @@
   overflow: hidden;
 }
 
-/* ── Grid background ──────────────────────────────────────────────────────── */
+/* ── Grid ─────────────────────────────────────────────────────────────────── */
 .iso-grid {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(to right, #E8E4F0 1px, transparent 1px),
-    linear-gradient(to bottom, #E8E4F0 1px, transparent 1px);
-  background-size: 32px 32px;
-  opacity: 0.55;
+    linear-gradient(to right, #EDE9F8 1px, transparent 1px),
+    linear-gradient(to bottom, #EDE9F8 1px, transparent 1px);
+  background-size: 36px 36px;
+  opacity: 0.6;
+  pointer-events: none;
 }
 
-/* ── Hex node ─────────────────────────────────────────────────────────────── */
+/* ── Nodes ────────────────────────────────────────────────────────────────── */
 .iso-node {
   position: absolute;
+  transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  transition: transform 0.3s ease;
+  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  z-index: 10;
+  -webkit-tap-highlight-color: transparent;
 }
+.iso-node:hover { transform: translate(-50%, -50%) scale(1.06); }
+.iso-node--active { transform: translate(-50%, calc(-50% - 6px)); }
+.iso-node--active:hover { transform: translate(-50%, calc(-50% - 8px)) scale(1.04); }
 
+/* Hexagon shape */
 .iso-node__hex {
-  width: 90px;
-  height: 90px;
-  clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
-  background: var(--node-color, #EEF2FF);
-  border: 2.5px solid transparent;
+  width: 96px;
+  height: 96px;
+  clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.4s ease;
+  transition: background 0.3s, box-shadow 0.3s;
   position: relative;
+  cursor: pointer;
 }
 
-/* Hex border via outline trick */
-.iso-node__hex::before {
-  content: '';
+/* Pulsing ring on active */
+.iso-node__ring {
   position: absolute;
-  inset: -3px;
-  clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
-  background: var(--node-border, #6366F1);
-  z-index: -1;
-  opacity: 0.3;
-  transition: opacity 0.3s;
+  inset: -6px;
+  clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  background: var(--bg, #818CF8);
+  opacity: 0.25;
+  animation: hexPulse 1.6s ease-in-out infinite;
+  pointer-events: none;
 }
-
-.iso-node--active .iso-node__hex::before {
-  opacity: 1;
-}
-
-.iso-node--active .iso-node__hex {
-  box-shadow: 0 0 0 4px var(--node-glow, rgba(99,102,241,0.3)),
-              0 8px 24px var(--node-glow, rgba(99,102,241,0.3));
-  transform: translateY(-4px);
-}
-
-.iso-node__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+@keyframes hexPulse {
+  0%,100% { opacity:0.2; transform:scale(1); }
+  50%      { opacity:0.45; transform:scale(1.08); }
 }
 
 .iso-node__label {
@@ -91,96 +84,91 @@
   color: #1E1B4B;
   text-align: center;
   letter-spacing: -0.02em;
+  transition: color 0.3s;
+  white-space: nowrap;
 }
-
 .iso-node__sub {
   font-size: 10px;
   color: #6B7280;
   text-align: center;
-  margin-top: -2px;
+  margin-top: -3px;
+  white-space: nowrap;
 }
 
-.iso-node--active .iso-node__label {
-  color: var(--node-border, #6366F1);
+/* Active badge */
+.iso-node__badge {
+  font-size: 9px;
+  font-weight: 800;
+  color: white;
+  background: var(--bg, #4F46E5);
+  padding: 1px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  animation: badgePop 0.3s cubic-bezier(0.34,1.56,0.64,1);
 }
-
-/* ── Node positions (isometric layout) ───────────────────────────────────── */
-.iso-node--user   { left:  5%; top: 48%; transform: translate(0,-50%); }
-.iso-node--server { left: 36%; top: 40%; transform: translate(-50%,-50%); }
-.iso-node--cache  { left: 65%; top: 15%; transform: translate(-50%,-50%); }
-.iso-node--db     { left: 65%; top: 65%; transform: translate(-50%,-50%); }
-
-/* ── Connection lines (SVG overlays) ─────────────────────────────────────── */
-.iso-conn {
-  position: absolute;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.iso-conn--user-server  { left:12%; top:35%; width:22%; height:30%; }
-.iso-conn--server-cache { left:40%; top:12%; width:22%; height:32%; transform: rotate(-25deg); transform-origin: left center; }
-.iso-conn--server-db    { left:40%; top:50%; width:22%; height:28%; transform: rotate(25deg);  transform-origin: left center; }
-
-.iso-conn line { transition: stroke 0.3s, stroke-width 0.3s; }
-
-.iso-conn--active .iso-conn__line {
-  animation: connDash 0.6s ease-in-out infinite alternate;
-}
-@keyframes connDash {
-  to { stroke-dashoffset: -13; }
+@keyframes badgePop {
+  from { opacity:0; transform:scale(0.6); }
+  to   { opacity:1; transform:scale(1); }
 }
 
 /* ── Animated packet ──────────────────────────────────────────────────────── */
 .iso-packet {
   position: absolute;
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  box-shadow: 0 0 10px currentColor;
-  pointer-events: none;
   transform: translate(-50%, -50%);
-  z-index: 20;
+  pointer-events: none;
+  z-index: 30;
 }
-
 .iso-packet__tag {
   position: absolute;
-  bottom: 16px;
+  bottom: 22px;
   left: 50%;
   transform: translateX(-50%);
-  background: inherit;
   color: white;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: 999px;
   white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-  font-family: system-ui, sans-serif;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+  letter-spacing: 0.02em;
 }
 
-/* ── Cache state chip ─────────────────────────────────────────────────────── */
-.iso-cache-chip {
+/* ── Cache chip ───────────────────────────────────────────────────────────── */
+.iso-chip {
   position: absolute;
   top: 12px;
   left: 50%;
   transform: translateX(-50%);
   font-size: 12px;
   font-weight: 800;
-  padding: 5px 16px;
+  padding: 5px 18px;
   border-radius: 999px;
   border: 2px solid currentColor;
-  background: white;
-  animation: chipPop 0.3s cubic-bezier(0.34,1.56,0.64,1);
-  font-family: system-ui, sans-serif;
   white-space: nowrap;
-  z-index: 10;
+  animation: chipPop 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  z-index: 20;
 }
 @keyframes chipPop {
-  from { opacity:0; transform:translateX(-50%) scale(0.7); }
+  from { opacity:0; transform:translateX(-50%) scale(0.6); }
   to   { opacity:1; transform:translateX(-50%) scale(1); }
 }
-.iso-cache-chip--hit  { color:#16a34a; border-color:#22c55e; background:#f0fdf4; }
-.iso-cache-chip--miss { color:#dc2626; border-color:#ef4444; background:#fef2f2; }
+.iso-chip--hit  { color:#059669; border-color:#22c55e; background:#f0fdf4; }
+.iso-chip--miss { color:#dc2626; border-color:#ef4444; background:#fef2f2; }
+
+/* ── Hint ─────────────────────────────────────────────────────────────────── */
+.iso-hint {
+  position: absolute;
+  bottom: 10px;
+  right: 14px;
+  font-size: 9.5px;
+  color: #9CA3AF;
+  font-weight: 500;
+  pointer-events: none;
+}
 
 /* ── Info panel ───────────────────────────────────────────────────────────── */
 .iso-info {
@@ -189,21 +177,22 @@
   gap: 0.75rem;
   background: white;
   border-top: 1.5px solid #E5E0EF;
-  padding: 0.875rem 1.25rem;
+  padding: 0.9rem 1.25rem;
 }
 .iso-pill {
   background: #7C5CFC;
   color: white;
   font-size: 0.65rem;
   font-weight: 800;
-  padding: 0.22rem 0.6rem;
+  padding: 0.22rem 0.65rem;
   border-radius: 999px;
   flex-shrink: 0;
   margin-top: 2px;
+  box-shadow: 0 2px 8px rgba(124,92,252,0.3);
 }
-.iso-info__text { display:flex; flex-direction:column; gap:0.1rem; }
-.iso-info__label { font-size:0.82rem; font-weight:800; color:#7C5CFC; }
-.iso-info__desc  { font-size:0.8rem; color:#374151; line-height:1.5; }
+.iso-info__text { display:flex; flex-direction:column; gap:0.12rem; }
+.iso-info__label { font-size:0.83rem; font-weight:800; color:#7C5CFC; }
+.iso-info__desc  { font-size:0.8rem; color:#374151; line-height:1.55; font-weight:500; }
 
 /* ── Controls ─────────────────────────────────────────────────────────────── */
 .iso-controls {
@@ -219,12 +208,11 @@
   color: white;
   border: none;
   border-radius: 10px;
-  padding: 0.42rem 1rem;
+  padding: 0.44rem 1.1rem;
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
   transition: background 0.15s, transform 0.1s;
-  font-family: system-ui, sans-serif;
 }
 .iso-btn:hover:not(:disabled) { background:#6847E8; }
 .iso-btn:active:not(:disabled){ transform:scale(0.96); }
@@ -234,7 +222,7 @@
   color: #7C5CFC;
   border: 2px solid #E5E0EF;
 }
-.iso-btn--play:hover { background:#EEE9FF; }
+.iso-btn--play:hover { background:#EEE9FF; border-color:#C4B5FD; }
 
 .iso-dots { display:flex; gap:5px; align-items:center; }
 .iso-dot {
@@ -244,31 +232,13 @@
 }
 .iso-dot--active { background:#7C5CFC; transform:scale(1.5); }
 
-/* ── Active node bounce ───────────────────────────────────────────────────── */
-.iso-node--active {
-  animation: nodeBounce 0.4s cubic-bezier(0.34,1.56,0.64,1);
-}
-@keyframes nodeBounce {
-  0%   { transform: translate(var(--tx,0),var(--ty,-50%)) scale(1); }
-  50%  { transform: translate(var(--tx,0),calc(var(--ty,-50%) - 8px)) scale(1.05); }
-  100% { transform: translate(var(--tx,0),var(--ty,-50%)) scale(1); }
-}
-
-/* Per-node transform origins for bounce */
-.iso-node--user   { --tx:0;    --ty:-50%; }
-.iso-node--server { --tx:-50%; --ty:-50%; }
-.iso-node--cache  { --tx:-50%; --ty:-50%; }
-.iso-node--db     { --tx:-50%; --ty:-50%; }
-
 /* ── Responsive ───────────────────────────────────────────────────────────── */
 @media (max-width: 600px) {
   .iso-stage { height:360px; }
-  .iso-node__hex { width:70px; height:70px; }
-  .iso-node__label { font-size:11px; }
-  .iso-node__sub   { font-size:9px; }
-  .iso-btn { font-size:0.75rem; padding:0.38rem 0.75rem; }
-  .iso-node--user   { left:  2%; }
-  .iso-node--server { left: 34%; top:42%; }
-  .iso-node--cache  { left: 64%; top:16%; }
-  .iso-node--db     { left: 64%; top:68%; }
+  .iso-node__hex  { width:76px; height:76px; }
+  .iso-node__label{ font-size:11px; }
+  .iso-node__sub  { font-size:9px; }
+  .iso-btn { font-size:0.76rem; padding:0.4rem 0.8rem; }
+  .iso-packet { width:13px; height:13px; }
+  .iso-packet__tag { font-size:9px; }
 }
