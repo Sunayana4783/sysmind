@@ -1,0 +1,138 @@
+/* ── CacheBasics3D wrapper ───────────────────────────────────────────────── */
+.cb3d-wrapper {
+  background: #F8F7FF;
+  border: 2px solid #C4B5FD;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgba(124,92,252,0.12);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ── Canvas ──────────────────────────────────────────────────────────────── */
+.cb3d-canvas {
+  height: 420px;
+  width: 100%;
+  position: relative;
+}
+.cb3d-canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* ── Info panel ──────────────────────────────────────────────────────────── */
+.cb3d-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  background: white;
+  border-top: 1.5px solid #C4B5FD;
+  padding: 0.75rem 1rem;
+}
+.cb3d-pill {
+  background: #7C5CFC;
+  color: white;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(124,92,252,0.3);
+  margin-top: 2px;
+}
+.cb3d-info-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.cb3d-step-label {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #7C5CFC;
+  font-family: 'DejaVu Sans', sans-serif;
+}
+.cb3d-step-desc {
+  font-size: 0.8rem;
+  color: #24212B;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+/* ── Controls ────────────────────────────────────────────────────────────── */
+.cb3d-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem 0.75rem;
+  background: white;
+}
+.cb3d-ctrl-btn {
+  background: #EEE9FF;
+  color: #7C5CFC;
+  border: none;
+  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.cb3d-ctrl-btn:hover:not(:disabled) { background: #DDD5FF; }
+.cb3d-ctrl-btn:active:not(:disabled) { transform: scale(0.94); }
+.cb3d-ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.cb3d-ctrl-btn--play {
+  background: #7C5CFC;
+  color: white;
+  font-size: 0.85rem;
+}
+.cb3d-ctrl-btn--play:hover { background: #6847E8 !important; }
+
+.cb3d-dots {
+  display: flex;
+  gap: 5px;
+  margin-left: 0.5rem;
+}
+.cb3d-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #E5E0EF;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.2s, transform 0.2s;
+}
+.cb3d-dot--active {
+  background: #7C5CFC;
+  transform: scale(1.5);
+}
+
+/* ── Cache state badge ───────────────────────────────────────────────────── */
+.cb3d-cache-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  pointer-events: none;
+  animation: cb3dFadeIn 0.3s ease;
+}
+@keyframes cb3dFadeIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.cb3d-cache-badge--hit  { background: #dcfce7; color: #16a34a; border: 1.5px solid #22c55e; }
+.cb3d-cache-badge--miss { background: #fee2e2; color: #dc2626; border: 1.5px solid #ef4444; }
+
+@media (max-width: 640px) {
+  .cb3d-canvas { height: 300px; }
+  .cb3d-ctrl-btn { width: 30px; height: 30px; font-size: 0.85rem; }
+}

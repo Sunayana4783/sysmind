@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import LearningNav from '../components/LearningNav';
 import HLDFlow from '../components/HLDFlow';
@@ -9,6 +9,12 @@ import '../styles/learning-theme.css';
 import './Caching.css';
 import { useModuleResume } from '../hooks/useModuleResume';
 import './Modules.css';
+
+// ── 3D animation for Cache Basics (lazy loaded — only downloads Three.js when needed)
+const CacheBasics3D = lazy(() => import('../components/CacheBasics3D'));
+
+// Toggle: 'flow' = existing React Flow | '3d' = new Three.js isometric
+const CACHE_BASICS_MODE: '3d' | 'flow' = '3d';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const MODULE_TYPE_LABELS: Record<string, string> = {
@@ -42,7 +48,13 @@ const ContentModule = ({ mod, completed, onComplete, completing, onNext, isLast 
             )}
           </div>
           {mod.title === 'Cache Basics' ? (
-            <CacheBasicsFlow />
+            CACHE_BASICS_MODE === '3d' ? (
+              <Suspense fallback={<div style={{height:420,display:'flex',alignItems:'center',justifyContent:'center',color:'#7C5CFC',fontWeight:700}}>Loading 3D...</div>}>
+                <CacheBasics3D />
+              </Suspense>
+            ) : (
+              <CacheBasicsFlow />
+            )
           ) : cachingFlowMap[mod.title] ? (
             <HLDFlow def={cachingFlowMap[mod.title]} />
           ) : null}
