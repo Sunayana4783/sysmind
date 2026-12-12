@@ -74,20 +74,25 @@ const DbIcon = () => (
 interface NodeCfg {
   id: string; label: string; sub: string;
   bg: string; activeBg: string; shadow: string;
+  shade1: string; shade2: string;   // left face, right face shades
   icon: (cs:'idle'|'hit'|'miss') => React.ReactNode;
 }
 const NODE_CFG: NodeCfg[] = [
   { id:'user',   label:'Users',    sub:'Browser / App',
     bg:'#818CF8', activeBg:'#4F46E5', shadow:'rgba(79,70,229,0.4)',
+    shade1:'#4338CA', shade2:'#312E81',
     icon:()=><UserIcon/> },
   { id:'server', label:'App Server', sub:'Business Logic',
     bg:'#38BDF8', activeBg:'#0284C7', shadow:'rgba(2,132,199,0.4)',
+    shade1:'#0369A1', shade2:'#075985',
     icon:()=><ServerIcon/> },
   { id:'cache',  label:'Cache',    sub:'in memory',
     bg:'#34D399', activeBg:'#059669', shadow:'rgba(5,150,105,0.4)',
+    shade1:'#047857', shade2:'#065F46',
     icon:(cs)=><CacheIcon cs={cs}/> },
   { id:'db',     label:'Database', sub:'Source of Truth',
     bg:'#A78BFA', activeBg:'#7C3AED', shadow:'rgba(124,58,237,0.4)',
+    shade1:'#6D28D9', shade2:'#4C1D95',
     icon:()=><DbIcon/> },
 ];
 
@@ -220,6 +225,15 @@ const CacheBasicsIso: React.FC = () => {
           const active = step.active.includes(n.id);
           const pos    = NODE_POS[n.id];
           const bg     = active ? n.activeBg : n.bg;
+          // compute cube face shades based on active state
+          const shade1 = active ? n.shade1 : n.shade1 + 'BB';
+          const shade2 = active ? n.shade2 : n.shade2 + '99';
+          // override cache shades for hit/miss
+          const cacheHit  = n.id==='cache' && step.cs==='hit';
+          const cacheMiss = n.id==='cache' && step.cs==='miss';
+          const faceBg    = cacheHit ? '#22c55e' : cacheMiss ? '#ef4444' : bg;
+          const face1     = cacheHit ? '#15803D' : cacheMiss ? '#B91C1C' : shade1;
+          const face2     = cacheHit ? '#14532D' : cacheMiss ? '#7F1D1D' : shade2;
           // sub label
           let sub = n.id==='server' ? step.srvLabel
             : n.id==='cache'
@@ -245,9 +259,14 @@ const CacheBasicsIso: React.FC = () => {
               onKeyDown={e => e.key==='Enter' && goTo(targetStep)}
               title={`Jump to: ${STEPS[targetStep]?.label}`}
             >
-              <div className="iso-node__hex" style={{ background:bg, boxShadow:active?`0 0 0 4px ${n.shadow},0 8px 32px ${n.shadow}`:'none' }}>
-                {n.icon(n.id==='cache'?step.cs:'idle')}
-                {active && <div className="iso-node__ring"/>}
+              <div className="iso-node__hex" style={{ boxShadow:active?`0 0 0 4px ${n.shadow},0 8px 32px ${n.shadow}`:'none' }}>
+                <div className="iso-node__cube-top"   style={{ background: faceBg }}/>
+                <div className="iso-node__cube-left"  style={{ background: face1 }}/>
+                <div className="iso-node__cube-right" style={{ background: face2 }}/>
+                <div className="iso-node__icon-wrap">
+                  {n.icon(n.id==='cache'?step.cs:'idle')}
+                </div>
+                {active && <div className="iso-node__ring" style={{ background: faceBg }}/>}
               </div>
               <div className="iso-node__label" style={{ color:active?n.activeBg:'#1E1B4B' }}>{n.id==='server'?step.srvLabel:n.label}</div>
               <div className="iso-node__sub">{sub}</div>

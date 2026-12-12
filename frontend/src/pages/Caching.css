@@ -1,4 +1,4 @@
-/* ── Caching page layout ──────────────────────────────────────────────────── */
+﻿/* â”€â”€ Caching page layout â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .caching-page { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1.5rem 4rem; }
 
 .caching-breadcrumb { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: var(--l-text-sec); margin-bottom: 1.25rem; }
@@ -9,7 +9,7 @@
 .caching-layout { display: grid; grid-template-columns: 240px 1fr; gap: 1.5rem; align-items: start; }
 .caching-layout--quiz-active { grid-template-columns: 1fr; }
 
-/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+/* â”€â”€ Sidebar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .caching-sidebar { background: var(--l-card); border: 1.5px solid var(--l-border); border-radius: 14px; overflow: hidden; position: sticky; top: 76px; }
 
 .caching-dropdown__header { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0.875rem 1rem; background: var(--l-locked-bg); border: none; cursor: pointer; transition: background 0.15s; }
@@ -28,7 +28,7 @@
 .caching-sidebar__done { color: #22c55e; font-weight: 700; font-size: 0.8rem; flex-shrink: 0; }
 .caching-sidebar__lock { flex-shrink: 0; font-size: 0.75rem; }
 
-/* ── Content panel ───────────────────────────────────────────────────────── */
+/* â”€â”€ Content panel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .content-panel { background: var(--l-card); border: 1.5px solid var(--l-border); border-radius: 14px; padding: 2rem; min-height: 500px; }
 .content-panel--center { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.5rem; }
 
@@ -37,7 +37,7 @@
 .cp__title { font-size: 1.4rem; font-weight: 800; color: var(--l-text); letter-spacing: -0.025em; margin: 0; }
 .content-panel__done-badge { background: #dcfce7; color: #166534; font-size: 0.75rem; font-weight: 700; padding: 0.3rem 0.75rem; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
 
-/* ── Module body shared ──────────────────────────────────────────────────── */
+/* â”€â”€ Module body shared â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .mod-body { display: flex; flex-direction: column; gap: 1.5rem; }
 .mod-center { align-items: center; justify-content: center; min-height: 400px; text-align: center; }
 .mod-overview p, .mod-overview-text { font-size: 0.9375rem; color: var(--l-text); line-height: 1.75; }
@@ -54,7 +54,7 @@
 .rag-error-msg { color: #dc2626; font-size: 0.9rem; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ── Failure Cases ───────────────────────────────────────────────────────── */
+/* â”€â”€ Failure Cases â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .fc-layout { display: grid; grid-template-columns: 200px 1fr; gap: 1rem; }
 .fc-sidebar { display: flex; flex-direction: column; gap: 4px; }
 .fc-sidebar__item { display: flex; align-items: center; gap: 0.6rem; background: transparent; border: 1.5px solid var(--l-border); border-radius: 8px; padding: 0.6rem 0.875rem; font-size: 0.8125rem; font-weight: 500; color: var(--l-text-sec); cursor: pointer; text-align: left; transition: all 0.15s; }
@@ -72,7 +72,7 @@
 .fc-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--l-primary); display: block; margin-bottom: 0.35rem; }
 .fc-detail__block p { font-size: 0.875rem; color: var(--l-text); line-height: 1.65; margin: 0; }
 
-/* ── Interview Questions ─────────────────────────────────────────────────── */
+/* â”€â”€ Interview Questions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .iq-list { display: flex; flex-direction: column; gap: 0.75rem; }
 .iq-item { background: var(--l-locked-bg); border: 1.5px solid var(--l-border); border-radius: 10px; overflow: hidden; transition: border-color 0.15s; }
 .iq-item--open { border-color: var(--l-primary); }
@@ -87,7 +87,7 @@
 .iq-item__answer p { font-size: 0.875rem; color: var(--l-text-sec); line-height: 1.7; margin: 0; background: var(--l-card); border-radius: 8px; padding: 0.875rem 1rem; border-left: 3px solid var(--l-primary); }
 @keyframes fadeSlide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 
-/* ── Quiz info card ──────────────────────────────────────────────────────── */
+/* â”€â”€ Quiz info card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .quiz-info-card { background: var(--l-locked-bg); border: 1.5px solid var(--l-border); border-radius: 14px; padding: 2rem; text-align: center; max-width: 520px; margin: 0 auto; }
 .quiz-info__icon { font-size: 3rem; margin-bottom: 0.75rem; }
 .quiz-info__title { font-size: 1.3rem; font-weight: 800; color: var(--l-text); margin-bottom: 1.5rem; }
@@ -98,7 +98,7 @@
 .quiz-info__rules { text-align: left; background: var(--l-card); border: 1.5px solid var(--l-border); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .quiz-info__rules p { font-size: 0.875rem; color: var(--l-text-sec); margin: 0; }
 
-/* ── Active quiz ─────────────────────────────────────────────────────────── */
+/* â”€â”€ Active quiz â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .quiz-active { display: flex; flex-direction: column; gap: 1.25rem; }
 .quiz-active__header { display: flex; justify-content: space-between; align-items: center; }
 .quiz-active__meta { display: flex; align-items: center; gap: 0.75rem; }
@@ -128,7 +128,7 @@
 .quiz-nav__btn--submit { background: #22c55e; color: #fff; border-color: #22c55e; }
 .quiz-nav__btn--submit:hover:not(:disabled) { background: #16a34a; color: #fff; }
 
-/* ── Flag warning popup ──────────────────────────────────────────────────── */
+/* â”€â”€ Flag warning popup â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .flag-warning {
   position: fixed;
   top: 1.5rem;
@@ -181,7 +181,7 @@
   display: inline-block;
 }
 
-/* ── Quiz result ─────────────────────────────────────────────────────────── */
+/* â”€â”€ Quiz result â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .quiz-result-card { background: #ffffff; border: 1.5px solid #E5E0EF; border-radius: 14px; padding: 2rem; text-align: center; }
 .quiz-result-card--pass { border-color: #22c55e; background: rgba(34,197,94,0.04); }
 .quiz-result-card--fail { border-color: #E5E0EF; }
@@ -206,7 +206,7 @@
 .quiz-breakdown__icon { flex-shrink: 0; }
 .quiz-breakdown__exp { font-size: 0.8rem; color: var(--l-text-sec); margin: 0.4rem 0 0 1.4rem; line-height: 1.6; }
 
-/* ── Responsive ──────────────────────────────────────────────────────────── */
+/* â”€â”€ Responsive â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 @media (max-width: 768px) {
   .caching-layout { grid-template-columns: 1fr; }
   .caching-sidebar { position: static; }
@@ -215,7 +215,7 @@
   .content-panel { padding: 1.25rem; }
 }
 
-/* ── Quiz result stats row ───────────────────────────────────────────────── */
+/* â”€â”€ Quiz result stats row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .quiz-result__stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin: 1.25rem 0; }
 .quiz-result__stat { background: var(--l-locked-bg); border: 1.5px solid var(--l-border); border-radius: 10px; padding: 0.875rem 0.5rem; text-align: center; }
 .quiz-result__stat-val { display: block; font-size: 1.4rem; font-weight: 800; color: var(--l-primary); letter-spacing: -0.02em; margin-bottom: 0.2rem; }
@@ -228,7 +228,7 @@
   .quiz-result__stats-row { grid-template-columns: repeat(2, 1fr); }
 }
 
-/* ── Detailed Question Review (result screen) ────────────────────────────── */
+/* â”€â”€ Detailed Question Review (result screen) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .qr-item {
   border-radius: 12px;
   border: 1.5px solid #E5E0EF;
@@ -282,12 +282,12 @@
   background: #FAF9FC;
 }
 
-/* Correct answer — green */
+/* Correct answer â€” green */
 .qr-opt--correct {
   background: #f0fdf4;
   border-color: rgba(34,197,94,0.45);
 }
-/* User selected wrong answer — red */
+/* User selected wrong answer â€” red */
 .qr-opt--wrong {
   background: #fff5f5;
   border-color: rgba(220,38,38,0.4);
@@ -361,7 +361,7 @@
 }
 .quiz-flag-notice p { margin: 0; font-size: 0.875rem; color: #dc2626; }
 
-/* ── Question review section wrapper ────────────────────────────────────── */
+/* â”€â”€ Question review section wrapper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .qr-section {
   display: flex;
   flex-direction: column;
@@ -378,7 +378,7 @@
   border-bottom: 1.5px solid #E5E0EF;
 }
 
-/* ── Emoji-free icon replacements ───────────────────────────────────────── */
+/* â”€â”€ Emoji-free icon replacements â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 /* Lock icon for locked module panel */
 .content-panel__lock-icon {
@@ -465,7 +465,7 @@
   top: 50%; left: 50%;
 }
 .quiz-result__icon--fail::before { transform: translate(-50%, -50%) rotate(45deg); }
-.quiz-result__icon--fail::after  { transform: translate(-50%, -50%) rotate(-45deg); }
+.quiz-result__icon--fail::after { transform: translate(-50%, -50%) rotate(-45deg); }
 
 /* qr-item status text badges */
 .qr-item__status {
@@ -478,7 +478,7 @@
 .qr-item--correct .qr-item__status { background: #dcfce7; color: #166534; }
 .qr-item--wrong   .qr-item__status { background: #fee2e2; color: #dc2626; }
 
-/* ── Animation header row ────────────────────────────────────────────────── */
+/* â”€â”€ Animation header row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .mod-anim-header {
   display: flex;
   align-items: center;
@@ -497,3 +497,4 @@
   letter-spacing: 0.04em;
   box-shadow: 0 2px 8px rgba(124,92,252,0.3);
 }
+
