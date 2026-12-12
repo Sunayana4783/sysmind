@@ -10,11 +10,12 @@ import './Caching.css';
 import { useModuleResume } from '../hooks/useModuleResume';
 import './Modules.css';
 
-// ── 3D animation for Cache Basics (lazy loaded — only downloads Three.js when needed)
-const CacheBasics3D = lazy(() => import('../components/CacheBasics3D'));
+// ── 3D/Iso animation for Cache Basics (lazy loaded)
+const CacheBasics3D  = React.lazy(() => import('../components/CacheBasics3D'));
+const CacheBasicsIso = React.lazy(() => import('../components/CacheBasicsIso'));
 
-// Toggle: 'flow' = existing React Flow | '3d' = new Three.js isometric
-const CACHE_BASICS_MODE: '3d' | 'flow' = '3d';
+// Toggle: 'iso' = CSS isometric (recommended) | '3d' = WebGL | 'flow' = React Flow 2D
+const CACHE_BASICS_MODE: 'iso' | '3d' | 'flow' = 'iso';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const MODULE_TYPE_LABELS: Record<string, string> = {
@@ -48,8 +49,12 @@ const ContentModule = ({ mod, completed, onComplete, completing, onNext, isLast 
             )}
           </div>
           {mod.title === 'Cache Basics' ? (
-            CACHE_BASICS_MODE === '3d' ? (
-              <Suspense fallback={<div style={{height:420,display:'flex',alignItems:'center',justifyContent:'center',color:'#7C5CFC',fontWeight:700}}>Loading 3D...</div>}>
+            CACHE_BASICS_MODE === 'iso' ? (
+              <Suspense fallback={<div style={{height:440,display:'flex',alignItems:'center',justifyContent:'center',color:'#7C5CFC',fontWeight:700}}>Loading...</div>}>
+                <CacheBasicsIso />
+              </Suspense>
+            ) : CACHE_BASICS_MODE === '3d' ? (
+              <Suspense fallback={<div style={{height:440,display:'flex',alignItems:'center',justifyContent:'center',color:'#7C5CFC',fontWeight:700}}>Loading 3D...</div>}>
                 <CacheBasics3D />
               </Suspense>
             ) : (

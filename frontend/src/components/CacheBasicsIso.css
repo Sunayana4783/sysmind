@@ -1,0 +1,274 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   CacheBasicsIso — CSS Isometric Diagram
+   Inspired by designedtoscale.app — hex nodes, dotted connections, pastel
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Wrapper ──────────────────────────────────────────────────────────────── */
+.iso-wrapper {
+  background: #FEFCF8;
+  border: 2px solid #E5E0EF;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 4px 32px rgba(124,92,252,0.1);
+  display: flex;
+  flex-direction: column;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+/* ── Stage (the diagram area) ─────────────────────────────────────────────── */
+.iso-stage {
+  position: relative;
+  height: 440px;
+  background: #FEFCF8;
+  overflow: hidden;
+}
+
+/* ── Grid background ──────────────────────────────────────────────────────── */
+.iso-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, #E8E4F0 1px, transparent 1px),
+    linear-gradient(to bottom, #E8E4F0 1px, transparent 1px);
+  background-size: 32px 32px;
+  opacity: 0.55;
+}
+
+/* ── Hex node ─────────────────────────────────────────────────────────────── */
+.iso-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.3s ease;
+}
+
+.iso-node__hex {
+  width: 90px;
+  height: 90px;
+  clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+  background: var(--node-color, #EEF2FF);
+  border: 2.5px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.4s ease;
+  position: relative;
+}
+
+/* Hex border via outline trick */
+.iso-node__hex::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+  background: var(--node-border, #6366F1);
+  z-index: -1;
+  opacity: 0.3;
+  transition: opacity 0.3s;
+}
+
+.iso-node--active .iso-node__hex::before {
+  opacity: 1;
+}
+
+.iso-node--active .iso-node__hex {
+  box-shadow: 0 0 0 4px var(--node-glow, rgba(99,102,241,0.3)),
+              0 8px 24px var(--node-glow, rgba(99,102,241,0.3));
+  transform: translateY(-4px);
+}
+
+.iso-node__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iso-node__label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #1E1B4B;
+  text-align: center;
+  letter-spacing: -0.02em;
+}
+
+.iso-node__sub {
+  font-size: 10px;
+  color: #6B7280;
+  text-align: center;
+  margin-top: -2px;
+}
+
+.iso-node--active .iso-node__label {
+  color: var(--node-border, #6366F1);
+}
+
+/* ── Node positions (isometric layout) ───────────────────────────────────── */
+.iso-node--user   { left:  5%; top: 48%; transform: translate(0,-50%); }
+.iso-node--server { left: 36%; top: 40%; transform: translate(-50%,-50%); }
+.iso-node--cache  { left: 65%; top: 15%; transform: translate(-50%,-50%); }
+.iso-node--db     { left: 65%; top: 65%; transform: translate(-50%,-50%); }
+
+/* ── Connection lines (SVG overlays) ─────────────────────────────────────── */
+.iso-conn {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.iso-conn--user-server  { left:12%; top:35%; width:22%; height:30%; }
+.iso-conn--server-cache { left:40%; top:12%; width:22%; height:32%; transform: rotate(-25deg); transform-origin: left center; }
+.iso-conn--server-db    { left:40%; top:50%; width:22%; height:28%; transform: rotate(25deg);  transform-origin: left center; }
+
+.iso-conn line { transition: stroke 0.3s, stroke-width 0.3s; }
+
+.iso-conn--active .iso-conn__line {
+  animation: connDash 0.6s ease-in-out infinite alternate;
+}
+@keyframes connDash {
+  to { stroke-dashoffset: -13; }
+}
+
+/* ── Animated packet ──────────────────────────────────────────────────────── */
+.iso-packet {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: 0 0 10px currentColor;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+}
+
+.iso-packet__tag {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: inherit;
+  color: white;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  font-family: system-ui, sans-serif;
+}
+
+/* ── Cache state chip ─────────────────────────────────────────────────────── */
+.iso-cache-chip {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 16px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  background: white;
+  animation: chipPop 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  font-family: system-ui, sans-serif;
+  white-space: nowrap;
+  z-index: 10;
+}
+@keyframes chipPop {
+  from { opacity:0; transform:translateX(-50%) scale(0.7); }
+  to   { opacity:1; transform:translateX(-50%) scale(1); }
+}
+.iso-cache-chip--hit  { color:#16a34a; border-color:#22c55e; background:#f0fdf4; }
+.iso-cache-chip--miss { color:#dc2626; border-color:#ef4444; background:#fef2f2; }
+
+/* ── Info panel ───────────────────────────────────────────────────────────── */
+.iso-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  background: white;
+  border-top: 1.5px solid #E5E0EF;
+  padding: 0.875rem 1.25rem;
+}
+.iso-pill {
+  background: #7C5CFC;
+  color: white;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.iso-info__text { display:flex; flex-direction:column; gap:0.1rem; }
+.iso-info__label { font-size:0.82rem; font-weight:800; color:#7C5CFC; }
+.iso-info__desc  { font-size:0.8rem; color:#374151; line-height:1.5; }
+
+/* ── Controls ─────────────────────────────────────────────────────────────── */
+.iso-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem 0.9rem;
+  background: white;
+}
+.iso-btn {
+  background: #7C5CFC;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 0.42rem 1rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  font-family: system-ui, sans-serif;
+}
+.iso-btn:hover:not(:disabled) { background:#6847E8; }
+.iso-btn:active:not(:disabled){ transform:scale(0.96); }
+.iso-btn:disabled { background:#E5E0EF; color:#A89FC0; cursor:not-allowed; }
+.iso-btn--play {
+  background: white;
+  color: #7C5CFC;
+  border: 2px solid #E5E0EF;
+}
+.iso-btn--play:hover { background:#EEE9FF; }
+
+.iso-dots { display:flex; gap:5px; align-items:center; }
+.iso-dot {
+  width:7px; height:7px; border-radius:50%;
+  background:#E5E0EF; border:none; cursor:pointer; padding:0;
+  transition:background 0.2s, transform 0.2s;
+}
+.iso-dot--active { background:#7C5CFC; transform:scale(1.5); }
+
+/* ── Active node bounce ───────────────────────────────────────────────────── */
+.iso-node--active {
+  animation: nodeBounce 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes nodeBounce {
+  0%   { transform: translate(var(--tx,0),var(--ty,-50%)) scale(1); }
+  50%  { transform: translate(var(--tx,0),calc(var(--ty,-50%) - 8px)) scale(1.05); }
+  100% { transform: translate(var(--tx,0),var(--ty,-50%)) scale(1); }
+}
+
+/* Per-node transform origins for bounce */
+.iso-node--user   { --tx:0;    --ty:-50%; }
+.iso-node--server { --tx:-50%; --ty:-50%; }
+.iso-node--cache  { --tx:-50%; --ty:-50%; }
+.iso-node--db     { --tx:-50%; --ty:-50%; }
+
+/* ── Responsive ───────────────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .iso-stage { height:360px; }
+  .iso-node__hex { width:70px; height:70px; }
+  .iso-node__label { font-size:11px; }
+  .iso-node__sub   { font-size:9px; }
+  .iso-btn { font-size:0.75rem; padding:0.38rem 0.75rem; }
+  .iso-node--user   { left:  2%; }
+  .iso-node--server { left: 34%; top:42%; }
+  .iso-node--cache  { left: 64%; top:16%; }
+  .iso-node--db     { left: 64%; top:68%; }
+}
