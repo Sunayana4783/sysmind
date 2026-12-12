@@ -136,3 +136,40 @@
   .cb3d-canvas { height: 300px; }
   .cb3d-ctrl-btn { width: 30px; height: 30px; font-size: 0.85rem; }
 }
+
+/* ── Fallback ─────────────────────────────────────────────────────────────── */
+.cb3d-fallback {
+  height: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  background: #F0EEFF;
+  border-radius: 16px;
+  padding: 2rem;
+  text-align: center;
+}
+.cb3d-fallback__title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #7C5CFC;
+  margin: 0;
+}
+.cb3d-fallback__sub {
+  font-size: 0.85rem;
+  color: #716B7A;
+  margin: 0;
+  line-height: 1.6;
+}
+.cb3d-fallback__btn {
+  background: #7C5CFC;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 0.65rem 1.5rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 0.9rem;
+  margin-top: 0.25rem;
+}
