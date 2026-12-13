@@ -93,7 +93,7 @@ const StudentProfile: React.FC = () => {
           <div style={{ marginBottom:'1rem' }}>
             <div style={{ display:'flex', justifyContent:'space-between', fontSize:'0.85rem', fontWeight:700, marginBottom:4 }}>
               <span>HLD Completion</span>
-              <span style={{ color:'#7C5CFC' }}>{hldPct}% ({progress.modulesCompleted} modules completed)</span>
+              <span style={{ color:'#7C5CFC' }}>{hldPct}% — {progress.modulesCompleted} of {totalModules} modules</span>
             </div>
             <div className="adm-progress"><div className="adm-progress__fill" style={{ width:`${hldPct}%` }}/></div>
           </div>
@@ -132,7 +132,7 @@ const StudentProfile: React.FC = () => {
                 <tbody>
                   {moduleTests.attempts.slice(0, 10).map((a: any, i: number) => (
                     <tr key={i}>
-                      <td>{a.topicSlug}</td>
+                      <td>{TOPIC_LABELS[a.topicSlug] || a.topicSlug}</td>
                       <td>{a.attemptNumber}</td>
                       <td>{a.score?.toFixed(1)}%</td>
                       <td><span className={`adm-badge adm-badge--${a.passed?'green':'red'}`}>{a.passed?'Yes':'No'}</span></td>

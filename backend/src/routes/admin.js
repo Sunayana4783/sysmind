@@ -181,14 +181,15 @@ router.get('/student-activity/:id', async (req, res) => {
     }
 
     // Get actual module counts per topic from modules collection
-    const Module = mongoose.model('Module', new mongoose.Schema({}, { strict: false }), 'modules');
-    const topicTotals = {};
+    const topicTotals: Record<string, number> = {};
     const slugs = Object.keys(topicProgress);
-    await Promise.all(slugs.map(async slug => {
+    await Promise.all(slugs.map(async (slug: string) => {
       const count = await db.collection('modules').countDocuments({ topicSlug: slug, type: 'content' });
       topicTotals[slug] = count || 10;
     }));
-    const totalModules = Object.values(topicTotals).reduce((a: number, b: any) => a + b, 0) || 140;
+    const totalModules = slugs.length > 0
+      ? Object.values(topicTotals).reduce((a: number, b: number) => a + b, 0)
+      : 140;
 
     const totalSessions = sessions.length;
     const lastLogin = sessions[0]?.loginAt || null;
