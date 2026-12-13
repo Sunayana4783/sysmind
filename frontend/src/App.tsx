@@ -39,7 +39,8 @@ const MyReports       = lazy(() => import('./pages/MyReports'));
 const Notifications   = lazy(() => import('./pages/Notifications'));
 
 // ── Admin pages (lazy) ────────────────────────────────────────────────────────
-const TicketView        = lazy(() => import('./pages/TicketView'));
+const AdminDashboard     = lazy(() => import('./pages/admin/AdminDashboard'));
+const TicketView         = lazy(() => import('./pages/TicketView'));
 const StudentActivity    = lazy(() => import('./pages/admin/StudentActivity'));
 const StudentProfile     = lazy(() => import('./pages/admin/StudentProfile'));
 const FeedbackResolver   = lazy(() => import('./pages/admin/FeedbackResolver'));
