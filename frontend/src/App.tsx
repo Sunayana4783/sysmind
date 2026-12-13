@@ -47,8 +47,10 @@ const FeedbackResolver   = lazy(() => import('./pages/admin/FeedbackResolver'));
 const TicketDetail       = lazy(() => import('./pages/admin/TicketDetail'));
 const UserManagement     = lazy(() => import('./pages/admin/UserManagement'));
 const LearningAnalytics  = lazy(() => import('./pages/admin/LearningAnalytics'));
+const TestAnalytics      = lazy(() => import('./pages/admin/TestAnalytics'));
 const AdminNotifications = lazy(() => import('./pages/admin/AdminNotifications'));
 const AdminProfile       = lazy(() => import('./pages/admin/AdminProfile'));
+const AdminSettings      = lazy(() => import('./pages/admin/AdminSettings'));
 
 // Pre-warm AI backend on app load
 const AI_URL = import.meta.env.VITE_AI_API_URL || 'http://localhost:8000';
@@ -143,8 +145,10 @@ const AppRoutes = () => {
           <Route path="/admin/feedback/:ticketId" element={<AdminRoute><TicketDetail /></AdminRoute>} />
           <Route path="/admin/users"          element={<AdminRoute><UserManagement /></AdminRoute>} />
           <Route path="/admin/analytics"      element={<AdminRoute><LearningAnalytics /></AdminRoute>} />
+          <Route path="/admin/test-analytics" element={<AdminRoute><TestAnalytics /></AdminRoute>} />
           <Route path="/admin/notifications"  element={<AdminRoute><AdminNotifications /></AdminRoute>} />
           <Route path="/admin/profile"        element={<AdminRoute><AdminProfile /></AdminRoute>} />
+          <Route path="/admin/settings"       element={<AdminRoute><AdminSettings /></AdminRoute>} />
           {/* Admin can also access learning modules */}
           <Route path="/admin/learning"       element={<AdminRoute><Learning /></AdminRoute>} />
           <Route path="/admin/learning/hld"   element={<AdminRoute><HLD /></AdminRoute>} />

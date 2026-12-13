@@ -4,14 +4,16 @@ import { useAuth } from '../context/AuthContext';
 import './AdminNav.css';
 
 const NAV_ITEMS = [
-  { label: 'Overview',          path: '/admin/dashboard',        icon: '⊞' },
-  { label: 'Learning Interface',path: '/admin/learning',         icon: '◈' },
-  { label: 'Student Activity',  path: '/admin/student-activity', icon: '◉' },
-  { label: 'Feedback Resolver', path: '/admin/feedback',         icon: '◆' },
-  { label: 'User Management',   path: '/admin/users',            icon: '◎' },
-  { label: 'Analytics',         path: '/admin/analytics',        icon: '▣' },
-  { label: 'Notifications',     path: '/admin/notifications',    icon: '◑' },
-  { label: 'Admin Profile',     path: '/admin/profile',          icon: '◐' },
+  { label: 'Admin Overview',     path: '/admin/dashboard',        icon: '⊞' },
+  { label: 'Learning Interface', path: '/admin/learning',         icon: '◈' },
+  { label: 'Student Activity',   path: '/admin/student-activity', icon: '◉' },
+  { label: 'Feedback Resolver',  path: '/admin/feedback',         icon: '◆' },
+  { label: 'User Management',    path: '/admin/users',            icon: '◎' },
+  { label: 'Learning Analytics', path: '/admin/analytics',        icon: '▣' },
+  { label: 'Test Analytics',     path: '/admin/test-analytics',   icon: '◇' },
+  { label: 'Notifications',      path: '/admin/notifications',    icon: '◑' },
+  { label: 'Admin Profile',      path: '/admin/profile',          icon: '◐' },
+  { label: 'Settings',           path: '/admin/settings',         icon: '⊙' },
 ];
 
 const AdminNav: React.FC = () => {
