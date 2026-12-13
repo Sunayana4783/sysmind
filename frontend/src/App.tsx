@@ -39,7 +39,7 @@ const MyReports       = lazy(() => import('./pages/MyReports'));
 const Notifications   = lazy(() => import('./pages/Notifications'));
 
 // ── Admin pages (lazy) ────────────────────────────────────────────────────────
-const AdminDashboard     = lazy(() => import('./pages/admin/AdminDashboard'));
+const TicketView        = lazy(() => import('./pages/TicketView'));
 const StudentActivity    = lazy(() => import('./pages/admin/StudentActivity'));
 const StudentProfile     = lazy(() => import('./pages/admin/StudentProfile'));
 const FeedbackResolver   = lazy(() => import('./pages/admin/FeedbackResolver'));
@@ -78,6 +78,7 @@ const AppRoutes = () => {
   const isLight = LIGHT_PAGES.has(pathname)
     || pathname.startsWith('/learning')
     || pathname.startsWith('/quiz-results')
+    || pathname.startsWith('/my-report')
     || pathname.startsWith('/admin');
 
   const hideDarkNav = isLight;
@@ -112,6 +113,7 @@ const AppRoutes = () => {
           <Route path="/quiz-results/:resultId" element={<ProtectedRoute><QuizResults /></ProtectedRoute>} />
           <Route path="/feedback"    element={<ProtectedRoute><FeedbackPage /></ProtectedRoute>} />
           <Route path="/my-reports"  element={<ProtectedRoute><MyReports /></ProtectedRoute>} />
+          <Route path="/my-report/:ticketId" element={<ProtectedRoute><TicketView /></ProtectedRoute>} />
           <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
 
           {/* ── Learning ── */}

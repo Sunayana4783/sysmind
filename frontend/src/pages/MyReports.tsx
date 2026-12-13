@@ -21,9 +21,9 @@ const TicketRow: React.FC<{ ticket: any }> = ({ ticket }) => {
           <div style={{ fontWeight:700, color:'#24212B', margin:'0.2rem 0' }}>{ticket.title}</div>
           <span style={{ background:`${color}20`, color, fontSize:'0.72rem', fontWeight:700, padding:'0.18rem 0.6rem', borderRadius:999 }}>{STATUS_LABELS[ticket.status] || ticket.status}</span>
         </div>
-        <div style={{ fontSize:'0.78rem', color:'#9CA3AF', textAlign:'right' }}>
+        <div style={{ fontSize:'0.78rem', color:'#9CA3AF', textAlign:'right', display:'flex', flexDirection:'column', justifyContent:'space-between' }}>
           <div>{new Date(ticket.createdAt).toLocaleDateString()}</div>
-          <div style={{ marginTop:4, color:'#7C5CFC', fontWeight:700 }}>→</div>
+          <div style={{ color:'#7C5CFC', fontWeight:800, fontSize:'1rem' }}>→</div>
         </div>
       </div>
     </div>
