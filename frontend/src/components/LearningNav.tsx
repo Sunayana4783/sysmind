@@ -22,8 +22,6 @@ interface LearningNavProps {
 const NAV_ITEMS = [
   { label: 'Dashboard',          to: '/dashboard'    },
   { label: 'Learning Interface', to: '/learning'     },
-  { label: 'Weekly Quiz',        to: '/weekly-quiz'  },
-  { label: 'My Progress',        to: '/dashboard'    },
   { label: 'Feedback & Support', to: '/feedback'     },
   { label: 'My Reports',         to: '/my-reports'   },
   { label: 'Notifications',      to: '/notifications'},
