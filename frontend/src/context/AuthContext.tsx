@@ -1,95 +1,93 @@
 import React, {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  useCallback,
-  type ReactNode,
+  createContext, useContext, useState, useEffect,
+  useCallback, useRef, type ReactNode,
 } from 'react';
-import { authAPI, type AuthUser, type SignupData, type LoginData } from '../services/api';
+import { authAPI, sessionAPI, type AuthUser, type SignupData, type LoginData } from '../services/api';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
 interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
-  isLoading: boolean;       // true while validating the stored token on mount
-  signup: (data: SignupData) => Promise<void>;
-  login: (data: LoginData) => Promise<void>;
-  logout: () => void;
+  isLoading: boolean;
+  role: 'user' | 'admin' | null;
+  signup:  (data: SignupData) => Promise<void>;
+  login:   (data: LoginData) => Promise<void>;
+  logout:  () => void;
 }
 
-// ─── Context ──────────────────────────────────────────────────────────────────
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-// ─── Provider ─────────────────────────────────────────────────────────────────
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [isLoading, setIsLoading] = useState(true); // starts true so we can validate before rendering routes
+  const [user, setUser]       = useState<AuthUser | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // On mount: if a token exists in localStorage, verify it with the backend.
-  // This is what keeps the user logged in after a page refresh.
+  // ── Start/stop heartbeat ───────────────────────────────────────────────────
+  const startHeartbeat = useCallback(() => {
+    if (heartbeatRef.current) clearInterval(heartbeatRef.current);
+    heartbeatRef.current = setInterval(() => {
+      sessionAPI.heartbeat();
+    }, 5 * 60 * 1000); // every 5 minutes
+  }, []);
+
+  const stopHeartbeat = useCallback(() => {
+    if (heartbeatRef.current) {
+      clearInterval(heartbeatRef.current);
+      heartbeatRef.current = null;
+    }
+  }, []);
+
+  // ── Validate token on mount ────────────────────────────────────────────────
   useEffect(() => {
     const validateToken = async () => {
       const token = localStorage.getItem('token');
-      if (!token) {
-        setIsLoading(false);
-        return;
-      }
-
+      if (!token) { setIsLoading(false); return; }
       try {
         const response = await authAPI.getMe();
         setUser(response.data.user);
+        startHeartbeat();
       } catch {
-        // Token is invalid or expired — clear it
         localStorage.removeItem('token');
         setUser(null);
       } finally {
         setIsLoading(false);
       }
     };
-
     validateToken();
+    return () => stopHeartbeat();
   }, []);
 
-  // Sign up: create account, then redirect (caller handles navigation)
   const signup = useCallback(async (data: SignupData) => {
     await authAPI.signup(data);
-    // After signup we don't log the user in — they go to /login
   }, []);
 
-  // Login: authenticate, store token, set user in state
   const login = useCallback(async (data: LoginData) => {
     const response = await authAPI.login(data);
     const { token, user: loggedInUser } = response.data;
-
-    // Store the token in localStorage so it persists across refreshes
     localStorage.setItem('token', token);
     setUser(loggedInUser);
-  }, []);
+    // Track login session in background
+    sessionAPI.trackLogin();
+    startHeartbeat();
+  }, [startHeartbeat]);
 
-  // Logout: remove token and clear user state
   const logout = useCallback(() => {
+    sessionAPI.trackLogout();
+    stopHeartbeat();
     localStorage.removeItem('token');
     setUser(null);
-  }, []);
+  }, [stopHeartbeat]);
 
-  const value: AuthContextValue = {
-    user,
-    isAuthenticated: !!user,
-    isLoading,
-    signup,
-    login,
-    logout,
-  };
+  const role = (user as any)?.role ?? null;
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, role, signup, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
 };
 
-// ─── Hook ─────────────────────────────────────────────────────────────────────
 export const useAuth = (): AuthContextValue => {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used inside an <AuthProvider>');
-  }
+  if (!context) throw new Error('useAuth must be used inside <AuthProvider>');
   return context;
 };

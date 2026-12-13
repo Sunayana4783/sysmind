@@ -1,33 +1,63 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 import PublicRoute from './components/PublicRoute';
+import AdminRoute from './components/AdminRoute';
 
+// ── Auth pages ────────────────────────────────────────────────────────────────
 import SignUp    from './pages/SignUp';
 import Login     from './pages/Login';
+import AuthNav   from './components/AuthNav';
+
+// ── Existing user pages ───────────────────────────────────────────────────────
 import Dashboard from './pages/Dashboard';
 import Learning  from './pages/Learning';
 import HLD       from './pages/HLD';
-import Caching              from './pages/Caching';
-import SystemArchitecture   from './pages/SystemArchitecture';
-import Scalability          from './pages/Scalability';
-import LoadBalancing        from './pages/LoadBalancing';
-import DatabaseDesign       from './pages/DatabaseDesign';
-import Microservices        from './pages/Microservices';
-import ApiGateway           from './pages/ApiGateway';
-import MessageQueues        from './pages/MessageQueues';
-import CDN                  from './pages/CDN';
-import DistributedSystems   from './pages/DistributedSystems';
-import ReliabilityPatterns  from './pages/ReliabilityPatterns';
-import Estimation           from './pages/Estimation';
-import RealtimeStreaming     from './pages/RealtimeStreaming';
-import Observability         from './pages/Observability';
-import Profile      from './pages/Profile';
-import WeeklyQuiz   from './pages/WeeklyQuiz';
-import QuizResults  from './pages/QuizResults';
-import AuthNav      from './components/AuthNav';
+import Caching             from './pages/Caching';
+import SystemArchitecture  from './pages/SystemArchitecture';
+import Scalability         from './pages/Scalability';
+import LoadBalancing       from './pages/LoadBalancing';
+import DatabaseDesign      from './pages/DatabaseDesign';
+import Microservices       from './pages/Microservices';
+import ApiGateway          from './pages/ApiGateway';
+import MessageQueues       from './pages/MessageQueues';
+import CDN                 from './pages/CDN';
+import DistributedSystems  from './pages/DistributedSystems';
+import ReliabilityPatterns from './pages/ReliabilityPatterns';
+import Estimation          from './pages/Estimation';
+import RealtimeStreaming    from './pages/RealtimeStreaming';
+import Observability       from './pages/Observability';
+import Profile     from './pages/Profile';
+import WeeklyQuiz  from './pages/WeeklyQuiz';
+import QuizResults from './pages/QuizResults';
+
+// ── New user pages (lazy) ─────────────────────────────────────────────────────
+const FeedbackPage    = lazy(() => import('./pages/FeedbackPage'));
+const MyReports       = lazy(() => import('./pages/MyReports'));
+const Notifications   = lazy(() => import('./pages/Notifications'));
+
+// ── Admin pages (lazy) ────────────────────────────────────────────────────────
+const AdminDashboard     = lazy(() => import('./pages/admin/AdminDashboard'));
+const StudentActivity    = lazy(() => import('./pages/admin/StudentActivity'));
+const StudentProfile     = lazy(() => import('./pages/admin/StudentProfile'));
+const FeedbackResolver   = lazy(() => import('./pages/admin/FeedbackResolver'));
+const TicketDetail       = lazy(() => import('./pages/admin/TicketDetail'));
+const UserManagement     = lazy(() => import('./pages/admin/UserManagement'));
+const LearningAnalytics  = lazy(() => import('./pages/admin/LearningAnalytics'));
+const AdminNotifications = lazy(() => import('./pages/admin/AdminNotifications'));
+const AdminProfile       = lazy(() => import('./pages/admin/AdminProfile'));
+
+// Pre-warm AI backend on app load
+const AI_URL = import.meta.env.VITE_AI_API_URL || 'http://localhost:8000';
+fetch(`${AI_URL}/ping`, { method: 'GET' }).catch(() => {});
+
+const PageLoader = () => (
+  <div style={{ display:'flex', justifyContent:'center', alignItems:'center', height:'60vh' }}>
+    <div style={{ width:36, height:36, border:'4px solid #EEE9FF', borderTopColor:'#7C5CFC', borderRadius:'50%', animation:'spin 0.75s linear infinite' }}/>
+  </div>
+);
 
 const App = () => (
   <BrowserRouter>
@@ -37,69 +67,88 @@ const App = () => (
   </BrowserRouter>
 );
 
+const LIGHT_PAGES = new Set([
+  '/profile', '/dashboard', '/login', '/signup',
+  '/weekly-quiz', '/feedback', '/my-reports', '/notifications',
+]);
+
 const AppRoutes = () => {
   const { pathname } = useLocation();
-  const hideDarkNav =
-    pathname.startsWith('/learning') ||
-    pathname === '/profile' ||
-    pathname === '/dashboard' ||
-    pathname === '/weekly-quiz' ||
-    pathname.startsWith('/quiz-results') ||
-    pathname === '/login' ||
-    pathname === '/signup';
 
-  const isLightPage =
-    pathname.startsWith('/learning') ||
-    pathname === '/profile' ||
-    pathname === '/dashboard' ||
-    pathname === '/weekly-quiz' ||
-    pathname.startsWith('/quiz-results') ||
-    pathname === '/login' ||
-    pathname === '/signup';
+  const isLight = LIGHT_PAGES.has(pathname)
+    || pathname.startsWith('/learning')
+    || pathname.startsWith('/quiz-results')
+    || pathname.startsWith('/admin');
 
-  // Set html/body background to white for light pages, dark for others
+  const hideDarkNav = isLight;
+
   React.useEffect(() => {
-    document.documentElement.style.backgroundColor = isLightPage ? '#FAF9FC' : '#0a0a0f';
-    document.body.style.backgroundColor = isLightPage ? '#FAF9FC' : '#0a0a0f';
+    document.documentElement.style.backgroundColor = isLight ? '#FAF9FC' : '#0a0a0f';
+    document.body.style.backgroundColor            = isLight ? '#FAF9FC' : '#0a0a0f';
     return () => {
       document.documentElement.style.backgroundColor = '';
       document.body.style.backgroundColor = '';
     };
-  }, [isLightPage]);
+  }, [isLight]);
 
   return (
     <>
       {!hideDarkNav && <Navbar />}
       {(pathname === '/login' || pathname === '/signup') && <AuthNav />}
-      <Routes>
-        <Route path="/" element={<Navigate to="/signup" replace />} />
 
-        <Route path="/signup" element={<PublicRoute><SignUp /></PublicRoute>} />
-        <Route path="/login"  element={<PublicRoute><Login /></PublicRoute>} />
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          {/* ── Root ── */}
+          <Route path="/" element={<Navigate to="/login" replace />} />
 
-        <Route path="/dashboard"          element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/learning"           element={<ProtectedRoute><Learning /></ProtectedRoute>} />
-        <Route path="/learning/hld"       element={<ProtectedRoute><HLD /></ProtectedRoute>} />
-        <Route path="/learning/hld/caching"              element={<ProtectedRoute><Caching /></ProtectedRoute>} />
-        <Route path="/learning/hld/system-architecture"  element={<ProtectedRoute><SystemArchitecture /></ProtectedRoute>} />
-        <Route path="/learning/hld/scalability"          element={<ProtectedRoute><Scalability /></ProtectedRoute>} />
-        <Route path="/learning/hld/load-balancing"       element={<ProtectedRoute><LoadBalancing /></ProtectedRoute>} />
-        <Route path="/learning/hld/database-design"      element={<ProtectedRoute><DatabaseDesign /></ProtectedRoute>} />
-        <Route path="/learning/hld/microservices"        element={<ProtectedRoute><Microservices /></ProtectedRoute>} />
-        <Route path="/learning/hld/api-gateway"          element={<ProtectedRoute><ApiGateway /></ProtectedRoute>} />
-        <Route path="/learning/hld/message-queues"       element={<ProtectedRoute><MessageQueues /></ProtectedRoute>} />
-        <Route path="/learning/hld/cdn"                  element={<ProtectedRoute><CDN /></ProtectedRoute>} />
-        <Route path="/learning/hld/distributed-systems"  element={<ProtectedRoute><DistributedSystems /></ProtectedRoute>} />
-        <Route path="/learning/hld/reliability-patterns" element={<ProtectedRoute><ReliabilityPatterns /></ProtectedRoute>} />
-        <Route path="/learning/hld/estimation-capacity"  element={<ProtectedRoute><Estimation /></ProtectedRoute>} />
-        <Route path="/learning/hld/realtime-streaming"   element={<ProtectedRoute><RealtimeStreaming /></ProtectedRoute>} />
-        <Route path="/learning/hld/observability-slos"   element={<ProtectedRoute><Observability /></ProtectedRoute>} />
-        <Route path="/profile"            element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-        <Route path="/weekly-quiz"        element={<ProtectedRoute><WeeklyQuiz /></ProtectedRoute>} />
-        <Route path="/quiz-results/:resultId" element={<ProtectedRoute><QuizResults /></ProtectedRoute>} />
+          {/* ── Auth ── */}
+          <Route path="/signup" element={<PublicRoute><SignUp /></PublicRoute>} />
+          <Route path="/login"  element={<PublicRoute><Login /></PublicRoute>} />
 
-        <Route path="*" element={<Navigate to="/signup" replace />} />
-      </Routes>
+          {/* ── User routes ── */}
+          <Route path="/dashboard"   element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/profile"     element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+          <Route path="/weekly-quiz" element={<ProtectedRoute><WeeklyQuiz /></ProtectedRoute>} />
+          <Route path="/quiz-results/:resultId" element={<ProtectedRoute><QuizResults /></ProtectedRoute>} />
+          <Route path="/feedback"    element={<ProtectedRoute><FeedbackPage /></ProtectedRoute>} />
+          <Route path="/my-reports"  element={<ProtectedRoute><MyReports /></ProtectedRoute>} />
+          <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
+
+          {/* ── Learning ── */}
+          <Route path="/learning"      element={<ProtectedRoute><Learning /></ProtectedRoute>} />
+          <Route path="/learning/hld"  element={<ProtectedRoute><HLD /></ProtectedRoute>} />
+          <Route path="/learning/hld/caching"              element={<ProtectedRoute><Caching /></ProtectedRoute>} />
+          <Route path="/learning/hld/system-architecture"  element={<ProtectedRoute><SystemArchitecture /></ProtectedRoute>} />
+          <Route path="/learning/hld/scalability"          element={<ProtectedRoute><Scalability /></ProtectedRoute>} />
+          <Route path="/learning/hld/load-balancing"       element={<ProtectedRoute><LoadBalancing /></ProtectedRoute>} />
+          <Route path="/learning/hld/database-design"      element={<ProtectedRoute><DatabaseDesign /></ProtectedRoute>} />
+          <Route path="/learning/hld/microservices"        element={<ProtectedRoute><Microservices /></ProtectedRoute>} />
+          <Route path="/learning/hld/api-gateway"          element={<ProtectedRoute><ApiGateway /></ProtectedRoute>} />
+          <Route path="/learning/hld/message-queues"       element={<ProtectedRoute><MessageQueues /></ProtectedRoute>} />
+          <Route path="/learning/hld/cdn"                  element={<ProtectedRoute><CDN /></ProtectedRoute>} />
+          <Route path="/learning/hld/distributed-systems"  element={<ProtectedRoute><DistributedSystems /></ProtectedRoute>} />
+          <Route path="/learning/hld/reliability-patterns" element={<ProtectedRoute><ReliabilityPatterns /></ProtectedRoute>} />
+          <Route path="/learning/hld/estimation-capacity"  element={<ProtectedRoute><Estimation /></ProtectedRoute>} />
+          <Route path="/learning/hld/realtime-streaming"   element={<ProtectedRoute><RealtimeStreaming /></ProtectedRoute>} />
+          <Route path="/learning/hld/observability-slos"   element={<ProtectedRoute><Observability /></ProtectedRoute>} />
+
+          {/* ── Admin routes ── */}
+          <Route path="/admin/dashboard"      element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+          <Route path="/admin/student-activity" element={<AdminRoute><StudentActivity /></AdminRoute>} />
+          <Route path="/admin/student-activity/:id" element={<AdminRoute><StudentProfile /></AdminRoute>} />
+          <Route path="/admin/feedback"       element={<AdminRoute><FeedbackResolver /></AdminRoute>} />
+          <Route path="/admin/feedback/:ticketId" element={<AdminRoute><TicketDetail /></AdminRoute>} />
+          <Route path="/admin/users"          element={<AdminRoute><UserManagement /></AdminRoute>} />
+          <Route path="/admin/analytics"      element={<AdminRoute><LearningAnalytics /></AdminRoute>} />
+          <Route path="/admin/notifications"  element={<AdminRoute><AdminNotifications /></AdminRoute>} />
+          <Route path="/admin/profile"        element={<AdminRoute><AdminProfile /></AdminRoute>} />
+          {/* Admin can also access learning modules */}
+          <Route path="/admin/learning"       element={<AdminRoute><Learning /></AdminRoute>} />
+          <Route path="/admin/learning/hld"   element={<AdminRoute><HLD /></AdminRoute>} />
+
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </Suspense>
     </>
   );
 };

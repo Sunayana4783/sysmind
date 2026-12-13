@@ -7,8 +7,8 @@ const { sendOTPEmail, sendPasswordResetEmail } = require('../services/email');
 
 const router = express.Router();
 
-const generateToken = (userId) =>
-  jwt.sign({ id: userId }, process.env.JWT_SECRET, {
+const generateToken = (userId, role) =>
+  jwt.sign({ id: userId, role }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
   });
 
@@ -179,7 +179,15 @@ router.post(
         });
       }
 
-      const token = generateToken(user._id);
+      // Block suspended accounts
+      if (user.accountStatus === 'suspended') {
+        return res.status(403).json({
+          message: 'Your account has been suspended. Please contact support.',
+          suspended: true,
+        });
+      }
+
+      const token = generateToken(user._id, user.role);
       res.json({ message: 'Login successful.', token, user });
     } catch (err) {
       console.error('Login error:', err);

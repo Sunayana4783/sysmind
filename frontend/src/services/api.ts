@@ -25,7 +25,7 @@ api.interceptors.response.use(
 // ── Auth types ────────────────────────────────────────────────────────────────
 export interface SignupData { username: string; email: string; password: string; }
 export interface LoginData  { email: string; password: string; }
-export interface AuthUser   { _id: string; username: string; email: string; createdAt: string; }
+export interface AuthUser   { _id: string; username: string; email: string; createdAt: string; role?: 'user' | 'admin'; accountStatus?: string; }
 
 export const authAPI = {
   signup:           (data: SignupData) => api.post<{ message: string; email: string }>('/auth/signup', data),
@@ -123,6 +123,57 @@ export const activityAPI = {
                       total: number; currentStreak: number;
                       longestStreak: number; today: string;
                     }>('/activity/streak'),
+};
+
+// ── Session tracking API ──────────────────────────────────────────────────────
+export const sessionAPI = {
+  trackLogin:   () => api.post('/sessions/login').catch(() => {}),
+  trackLogout:  () => api.post('/sessions/logout').catch(() => {}),
+  heartbeat:    () => api.post('/sessions/heartbeat').catch(() => {}),
+};
+
+// ── Feedback API ──────────────────────────────────────────────────────────────
+export const feedbackAPI = {
+  submit:    (data: { title:string; description:string; category:string; priority:string; attachment?:string }) =>
+    api.post('/feedback', data),
+  getMyTickets: (params?: { page?:number; status?:string }) =>
+    api.get('/feedback/my', { params }),
+  getTicket: (ticketId: string) =>
+    api.get(`/feedback/${ticketId}`),
+  reply:     (ticketId: string, message: string) =>
+    api.post(`/feedback/${ticketId}/messages`, { message }),
+  reopen:    (ticketId: string, reason: string) =>
+    api.post(`/feedback/${ticketId}/reopen`, { reason }),
+};
+
+// ── Notification API ──────────────────────────────────────────────────────────
+export const notificationAPI = {
+  getAll:        (params?: { page?:number }) => api.get('/notifications', { params }),
+  getUnreadCount:() => api.get<{ count: number }>('/notifications/unread-count'),
+  markRead:      (id: string) => api.patch(`/notifications/${id}/read`),
+  markAllRead:   () => api.patch('/notifications/read-all'),
+};
+
+// ── Admin API ─────────────────────────────────────────────────────────────────
+export const adminAPI = {
+  getStats:             () => api.get('/admin/stats'),
+  getUsers:             (params?: { search?:string; status?:string; page?:number }) =>
+    api.get('/admin/users', { params }),
+  getUser:              (id: string) => api.get(`/admin/users/${id}`),
+  updateUserStatus:     (id: string, accountStatus: string) =>
+    api.patch(`/admin/users/${id}/status`, { accountStatus }),
+  getStudentActivity:   (params?: { search?:string; page?:number }) =>
+    api.get('/admin/student-activity', { params }),
+  getStudentDetail:     (id: string) => api.get(`/admin/student-activity/${id}`),
+  // Admin feedback
+  getFeedbacks:         (params?: Record<string,string|number>) =>
+    api.get('/admin/feedback', { params }),
+  getFeedbackStats:     () => api.get('/admin/feedback/stats'),
+  getFeedbackTicket:    (ticketId: string) => api.get(`/admin/feedback/${ticketId}`),
+  updateTicketStatus:   (ticketId: string, status: string, note?: string) =>
+    api.patch(`/admin/feedback/${ticketId}/status`, { status, note }),
+  addComment:           (ticketId: string, message: string, visibility: 'public'|'internal') =>
+    api.post(`/admin/feedback/${ticketId}/comments`, { message, visibility }),
 };
 
 // ── AI Assessment API (Python FastAPI backend) ────────────────────────────────

@@ -28,6 +28,20 @@ const userSchema = new mongoose.Schema(
     // ── OTP-based email verification ──────────────────────────────────────
     isVerified: { type: Boolean, default: false },
 
+    // ── Role-based access control ──────────────────────────────────────────
+    role: {
+      type: String,
+      enum: ['user', 'admin'],
+      default: 'user',
+    },
+
+    // ── Account status ─────────────────────────────────────────────────────
+    accountStatus: {
+      type: String,
+      enum: ['active', 'suspended'],
+      default: 'active',
+    },
+
     // OTP fields (replace old token-link fields)
     otp: { type: String, default: null },                  // hashed OTP
     otpExpiry: { type: Date, default: null },              // 10 min from send

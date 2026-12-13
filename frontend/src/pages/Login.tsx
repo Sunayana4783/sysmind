@@ -86,7 +86,16 @@ const Login = () => {
     setIsLoading(true);
     try {
       await login({ email: form.email.trim(), password: form.password });
-      navigate('/learning', { replace: true });
+      // Role-based redirect — role is set in AuthContext after login
+      const token = localStorage.getItem('token');
+      let role = 'user';
+      if (token) {
+        try {
+          const payload = JSON.parse(atob(token.split('.')[1]));
+          role = payload.role || 'user';
+        } catch (_) {}
+      }
+      navigate(role === 'admin' ? '/admin/dashboard' : '/dashboard', { replace: true });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Login failed.';
       if (msg.toLowerCase().includes('verify')) {

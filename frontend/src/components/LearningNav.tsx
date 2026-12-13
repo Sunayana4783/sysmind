@@ -19,9 +19,14 @@ interface LearningNavProps {
 }
 
 const NAV_ITEMS = [
-  { label: 'Learning Interface', to: '/learning'  },
-  { label: 'Dashboard',          to: '/dashboard' },
-  { label: 'Profile',            to: '/profile'   },
+  { label: 'Dashboard',          to: '/dashboard'    },
+  { label: 'Learning Interface', to: '/learning'     },
+  { label: 'Weekly Quiz',        to: '/weekly-quiz'  },
+  { label: 'My Progress',        to: '/dashboard'    },
+  { label: 'Feedback & Support', to: '/feedback'     },
+  { label: 'My Reports',         to: '/my-reports'   },
+  { label: 'Notifications',      to: '/notifications'},
+  { label: 'Profile',            to: '/profile'      },
 ];
 
 const LearningNav = ({ subItems }: LearningNavProps) => {
@@ -29,7 +34,20 @@ const LearningNav = ({ subItems }: LearningNavProps) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // Poll unread notification count every 30s
+  useEffect(() => {
+    import('../services/api').then(({ notificationAPI }) => {
+      const fetchCount = () => {
+        notificationAPI.getUnreadCount().then(r => setUnreadCount(r.data.count)).catch(() => {});
+      };
+      fetchCount();
+      const iv = setInterval(fetchCount, 30000);
+      return () => clearInterval(iv);
+    });
+  }, []);
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
@@ -76,12 +94,15 @@ const LearningNav = ({ subItems }: LearningNavProps) => {
               {/* ── Main nav links ─────────────────────────── */}
               {NAV_ITEMS.map((item) => (
                 <Link
-                  key={item.to}
+                  key={item.to + item.label}
                   to={item.to}
                   className={`lnav__menu-item${location.pathname === item.to ? ' lnav__menu-item--active' : ''}`}
                   role="menuitem"
                 >
                   {item.label}
+                  {item.label === 'Notifications' && unreadCount > 0 && (
+                    <span style={{ background:'#ef4444', color:'white', fontSize:'0.65rem', fontWeight:800, padding:'0.1rem 0.45rem', borderRadius:999, marginLeft:'0.5rem' }}>{unreadCount}</span>
+                  )}
                 </Link>
               ))}
 
