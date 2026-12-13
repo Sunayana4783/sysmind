@@ -180,6 +180,16 @@ router.get('/student-activity/:id', async (req, res) => {
       topicProgress[p.topicSlug].completed.push(p.moduleId);
     }
 
+    // Get actual module counts per topic from modules collection
+    const Module = mongoose.model('Module', new mongoose.Schema({}, { strict: false }), 'modules');
+    const topicTotals = {};
+    const slugs = Object.keys(topicProgress);
+    await Promise.all(slugs.map(async slug => {
+      const count = await db.collection('modules').countDocuments({ topicSlug: slug, type: 'content' });
+      topicTotals[slug] = count || 10;
+    }));
+    const totalModules = Object.values(topicTotals).reduce((a: number, b: any) => a + b, 0) || 140;
+
     const totalSessions = sessions.length;
     const lastLogin = sessions[0]?.loginAt || null;
     const lastLogout = sessions[0]?.logoutAt || null;
@@ -191,6 +201,8 @@ router.get('/student-activity/:id', async (req, res) => {
         topicProgress,
         modulesCompleted: progresses.length,
       },
+      topicTotals,
+      totalModules,
       moduleTests: {
         total: quizAttempts.length,
         passed: quizAttempts.filter(q => q.passed).length,

@@ -31,7 +31,9 @@ const StudentProfile: React.FC = () => {
   if (!data) return <div style={{ minHeight:'100vh', background:'#F8FAFC' }}><AdminNav/><div className="adm-page"><p>Student not found.</p></div></div>;
 
   const { user, sessions, progress, moduleTests, weeklyTests, activityMap } = data;
-  const hldPct = Math.round((progress.modulesCompleted / HLD_TOTAL) * 100);
+  // Use actual completed count — cap display at real total from DB
+  const actualTotal = data.totalModules || 140;
+  const hldPct = Math.min(100, Math.round((progress.modulesCompleted / actualTotal) * 100));
 
   return (
     <div style={{ minHeight:'100vh', background:'#F8FAFC' }}>
@@ -46,9 +48,9 @@ const StudentProfile: React.FC = () => {
             {[['Username', user.username], ['Email', user.email], ['User ID', user._id],
               ['Registered', new Date(user.createdAt).toLocaleDateString()],
               ['Status', user.accountStatus]].map(([k, v]) => (
-              <div key={k as string}>
+              <div key={k as string} style={{ minWidth:0 }}>
                 <div style={{ fontSize:'0.75rem', color:'#9CA3AF', fontWeight:600, textTransform:'uppercase' }}>{k}</div>
-                <div style={{ fontWeight:700, color:'#1E1B4B', marginTop:2 }}>{v}</div>
+                <div style={{ fontWeight:700, color:'#1E1B4B', marginTop:2, wordBreak:'break-all', overflow:'hidden' }}>{v}</div>
               </div>
             ))}
           </div>
@@ -90,18 +92,26 @@ const StudentProfile: React.FC = () => {
           <h2 className="adm-card__title">Learning Progress</h2>
           <div style={{ marginBottom:'1rem' }}>
             <div style={{ display:'flex', justifyContent:'space-between', fontSize:'0.85rem', fontWeight:700, marginBottom:4 }}>
-              <span>HLD Completion</span><span style={{ color:'#7C5CFC' }}>{hldPct}% ({progress.modulesCompleted}/{HLD_TOTAL})</span>
+              <span>HLD Completion</span>
+              <span style={{ color:'#7C5CFC' }}>{hldPct}% ({progress.modulesCompleted} modules completed)</span>
             </div>
             <div className="adm-progress"><div className="adm-progress__fill" style={{ width:`${hldPct}%` }}/></div>
           </div>
           <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))', gap:'0.75rem' }}>
             {Object.entries(progress.topicProgress).map(([slug, tp]: [string, any]) => {
-              const pct = Math.round((tp.completed.length / 10) * 100);
+              // Use actual module count per topic if available, else fallback to 10
+              const topicTotal = data.topicTotals?.[slug] || 10;
+              const completed = tp.completed.length;
+              const pct = Math.min(100, Math.round((completed / topicTotal) * 100));
               return (
-                <div key={slug} style={{ background:'#F9FAFB', borderRadius:10, padding:'0.75rem' }}>
-                  <div style={{ fontSize:'0.8rem', fontWeight:700, marginBottom:4 }}>{TOPIC_LABELS[slug] || slug}</div>
-                  <div className="adm-progress"><div className="adm-progress__fill" style={{ width:`${pct}%`, background: pct===100?'#22c55e':'#7C5CFC' }}/></div>
-                  <div style={{ fontSize:'0.72rem', color:'#9CA3AF', marginTop:3 }}>{tp.completed.length}/10 modules</div>
+                <div key={slug} style={{ background:'white', borderRadius:10, padding:'0.75rem', border:'1px solid #E5E7EB' }}>
+                  <div style={{ fontSize:'0.82rem', fontWeight:800, color:'#1E1B4B', marginBottom:6 }}>{TOPIC_LABELS[slug] || slug}</div>
+                  <div className="adm-progress">
+                    <div className="adm-progress__fill" style={{ width:`${pct}%`, background: pct===100?'#22c55e':'#7C5CFC' }}/>
+                  </div>
+                  <div style={{ fontSize:'0.75rem', color:'#4B5563', marginTop:4, fontWeight:600 }}>
+                    {completed}/{topicTotal} modules · {pct}%
+                  </div>
                 </div>
               );
             })}

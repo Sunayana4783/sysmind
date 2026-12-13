@@ -101,9 +101,6 @@ const ConceptRow = ({ title }: { title: string }) => (
 );
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
-// HLD: 14 topics × 10 content modules = 140 total content modules
-const HLD_TOTAL_MODULES = 140;
-
 const HLD_SLUGS = [
   'caching','system-architecture','scalability','load-balancing',
   'database-design','microservices','api-gateway','message-queues',
@@ -116,6 +113,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
 
   const [hldCompleted, setHldCompleted] = useState(0);
+  const [hldTotal, setHldTotal]         = useState(0);
   const [loadingProgress, setLoadingProgress] = useState(true);
   const [streak, setStreak]               = useState(0);
   const [longestStreak, setLongestStreak] = useState(0);
@@ -137,8 +135,17 @@ const Dashboard = () => {
           ),
           activityAPI.getStreak().catch(() => null),
         ]);
+        // Also fetch actual total module count per topic
+        const totalResults = await Promise.all(
+          HLD_SLUGS.map(slug =>
+            api.get<{ modules: { type: string }[] }>(`/learning/topics/${slug}/modules`)
+              .then(r => r.data.modules.filter(m => m.type === 'content').length)
+              .catch(() => 10)
+          )
+        );
         if (!cancelled) {
           setHldCompleted(results.reduce((a, b) => a + b, 0));
+          setHldTotal(totalResults.reduce((a, b) => a + b, 0));
           if (streakRes) {
             setStreak(streakRes.data.currentStreak);
             setLongestStreak(streakRes.data.longestStreak);
@@ -152,9 +159,10 @@ const Dashboard = () => {
     return () => { cancelled = true; };
   }, []);
 
-  // HLD % = completed content modules / 140
-  const hldPct   = Math.round((hldCompleted / HLD_TOTAL_MODULES) * 100);
-  const lldPct   = 0; // LLD not built yet
+  // HLD % — use actual total fetched from DB, not hardcoded 140
+  const effectiveTotal = hldTotal > 0 ? hldTotal : 140;
+  const hldPct     = Math.min(100, Math.round((hldCompleted / effectiveTotal) * 100));
+  const lldPct     = 0;
   const overallPct = Math.round((hldPct + lldPct) / 2);
 
   const concepts = [
@@ -174,7 +182,7 @@ const Dashboard = () => {
           <div className="db-welcome">
             <h1 className="db-title">Welcome back, {user?.username}</h1>
             <p className="db-meta">
-              <span className="db-concepts-link">{hldCompleted}/{HLD_TOTAL_MODULES} HLD modules completed</span>
+              <span className="db-concepts-link">{hldCompleted}/{effectiveTotal} HLD modules completed</span>
               &nbsp;·&nbsp; Phase: <strong>Foundation</strong>
             </p>
           </div>
