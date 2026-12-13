@@ -181,14 +181,14 @@ router.get('/student-activity/:id', async (req, res) => {
     }
 
     // Get actual module counts per topic from modules collection
-    const topicTotals: Record<string, number> = {};
+    const topicTotals = {};
     const slugs = Object.keys(topicProgress);
-    await Promise.all(slugs.map(async (slug: string) => {
+    await Promise.all(slugs.map(async (slug) => {
       const count = await db.collection('modules').countDocuments({ topicSlug: slug, type: 'content' });
       topicTotals[slug] = count || 10;
     }));
     const totalModules = slugs.length > 0
-      ? Object.values(topicTotals).reduce((a: number, b: number) => a + b, 0)
+      ? Object.values(topicTotals).reduce((a, b) => a + b, 0)
       : 140;
 
     const totalSessions = sessions.length;
