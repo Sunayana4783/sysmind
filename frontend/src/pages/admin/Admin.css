@@ -33,7 +33,7 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  border: 1.5px solid color-mix(in srgb, var(--card-color, #4F46E5) 20%, transparent);
+  border: 1.5px solid rgba(79,70,229,0.2);
 }
 .adm-stat-card__icon  { font-size: 1.75rem; color: var(--card-color, #4F46E5); }
 .adm-stat-card__value { font-size: 1.75rem; font-weight: 800; color: var(--card-color, #4F46E5); line-height: 1; }

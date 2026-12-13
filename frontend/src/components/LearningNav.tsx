@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { notificationAPI } from '../services/api';
 import './LearningNav.css';
 
 export interface SubItem {
@@ -39,14 +40,12 @@ const LearningNav = ({ subItems }: LearningNavProps) => {
 
   // Poll unread notification count every 30s
   useEffect(() => {
-    import('../services/api').then(({ notificationAPI }) => {
-      const fetchCount = () => {
-        notificationAPI.getUnreadCount().then(r => setUnreadCount(r.data.count)).catch(() => {});
-      };
-      fetchCount();
-      const iv = setInterval(fetchCount, 30000);
-      return () => clearInterval(iv);
-    });
+    const fetchCount = () => {
+      notificationAPI.getUnreadCount().then(r => setUnreadCount(r.data.count)).catch(() => {});
+    };
+    fetchCount();
+    const iv = setInterval(fetchCount, 30000);
+    return () => clearInterval(iv);
   }, []);
 
   useEffect(() => {
