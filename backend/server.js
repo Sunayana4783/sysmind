@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const { rateLimit } = require('express-rate-limit');
 const connectDB = require('./src/config/db');
 
 const authRoutes     = require('./src/routes/auth');
@@ -14,34 +15,41 @@ const notificationRoutes  = require('./src/routes/notifications');
 const sessionRoutes  = require('./src/routes/sessions');
 
 const app = express();
-
 connectDB();
+
+// ── Rate limiters ─────────────────────────────────────────────────────────────
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, max: 20,
+  message: { message: 'Too many requests. Please wait 15 minutes.' },
+  standardHeaders: true, legacyHeaders: false,
+});
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000, max: 150,
+  message: { message: 'Too many requests. Please slow down.' },
+  standardHeaders: true, legacyHeaders: false,
+});
 
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow requests with no origin (mobile apps, curl, Postman)
     if (!origin) return callback(null, true);
-    // Allow localhost for development
     if (origin.startsWith('http://localhost')) return callback(null, true);
-    // Allow all Vercel deployments for this project
     if (origin.includes('sysmind') && origin.includes('vercel.app')) return callback(null, true);
-    // Allow the configured CLIENT_URL
     if (origin === process.env.CLIENT_URL) return callback(null, true);
     callback(new Error('Not allowed by CORS'));
   },
   credentials: true,
 }));
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-app.use('/api/auth',          authRoutes);
-app.use('/api/learning',      learningRoutes);
-app.use('/api/quiz',          quizRoutes);
-app.use('/api/activity',      activityRoutes);
-app.use('/api/admin',         adminRoutes);
-app.use('/api/admin/feedback',adminFeedbackRoutes);
-app.use('/api/feedback',      feedbackRoutes);
-app.use('/api/notifications', notificationRoutes);
+app.use('/api/auth',          authLimiter, authRoutes);
+app.use('/api/learning',      apiLimiter,  learningRoutes);
+app.use('/api/quiz',          apiLimiter,  quizRoutes);
+app.use('/api/activity',      apiLimiter,  activityRoutes);
+app.use('/api/admin',         apiLimiter,  adminRoutes);
+app.use('/api/admin/feedback',apiLimiter,  adminFeedbackRoutes);
+app.use('/api/feedback',      apiLimiter,  feedbackRoutes);
+app.use('/api/notifications', apiLimiter,  notificationRoutes);
 app.use('/api/sessions',      sessionRoutes);
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
