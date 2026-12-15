@@ -1,0 +1,235 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   IsoFlow — Universal isometric diagram CSS
+   Reuses the same visual language as CacheBasicsIso.css
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.isoflow-wrapper {
+  background: #FEFCF8;
+  border: 2px solid #E5E0EF;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 4px 32px rgba(124,92,252,0.1);
+  display: flex;
+  flex-direction: column;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+/* ── Stage ─────────────────────────────────────────────────────────────────── */
+.isoflow-stage {
+  position: relative;
+  height: 440px;
+  background: #FEFCF8;
+  overflow: hidden;
+}
+
+/* ── Grid ──────────────────────────────────────────────────────────────────── */
+.isoflow-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right,  #EDE9F8 1px, transparent 1px),
+    linear-gradient(to bottom, #EDE9F8 1px, transparent 1px);
+  background-size: 36px 36px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* ── Node wrapper ───────────────────────────────────────────────────────────── */
+.isoflow-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  z-index: 10;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+.isoflow-node:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+.isoflow-node--active {
+  transform: translate(-50%, calc(-50% - 6px));
+  z-index: 20;
+}
+.isoflow-node--active:hover {
+  transform: translate(-50%, calc(-50% - 8px)) scale(1.04);
+}
+
+/* Icon sits on top of the cube */
+.isoflow-node__icon {
+  position: absolute;
+  /* Vertically centered over the cube body — cube height = size * 0.866 */
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Take up the cube height only, not labels below */
+  height: calc(var(--hex-h, 82px));
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));
+}
+
+.isoflow-node__label {
+  font-weight: 800;
+  color: #1E1B4B;
+  text-align: center;
+  letter-spacing: -0.02em;
+  transition: color 0.3s;
+  white-space: nowrap;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.isoflow-node__sub {
+  color: #6B7280;
+  text-align: center;
+  margin-top: -2px;
+  white-space: nowrap;
+  font-size: 10px;
+}
+.isoflow-node__badge {
+  font-size: 9px;
+  font-weight: 800;
+  color: white;
+  padding: 1px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  animation: isoflow-badge-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  margin-top: 2px;
+}
+@keyframes isoflow-badge-pop {
+  from { opacity: 0; transform: scale(0.5); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ── Packet dot ─────────────────────────────────────────────────────────────── */
+.isoflow-packet {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 30;
+}
+.isoflow-packet__tag {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+}
+
+/* ── Hint ───────────────────────────────────────────────────────────────────── */
+.isoflow-hint {
+  position: absolute;
+  bottom: 8px;
+  right: 12px;
+  font-size: 9px;
+  color: #9CA3AF;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+/* ── Info panel ─────────────────────────────────────────────────────────────── */
+.isoflow-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  background: white;
+  border-top: 1.5px solid #E5E0EF;
+  padding: 0.9rem 1.25rem;
+}
+.isoflow-pill {
+  background: #7C5CFC;
+  color: white;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  box-shadow: 0 2px 8px rgba(124,92,252,0.3);
+}
+.isoflow-info__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+.isoflow-info__label {
+  font-size: 0.83rem;
+  font-weight: 800;
+  color: #7C5CFC;
+}
+.isoflow-info__desc {
+  font-size: 0.8rem;
+  color: #374151;
+  line-height: 1.55;
+  font-weight: 500;
+}
+
+/* ── Controls ───────────────────────────────────────────────────────────────── */
+.isoflow-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem 0.9rem;
+  background: white;
+}
+.isoflow-btn {
+  background: #7C5CFC;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 0.44rem 1.1rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+.isoflow-btn:hover:not(:disabled) { background: #6847E8; }
+.isoflow-btn:active:not(:disabled){ transform: scale(0.95); }
+.isoflow-btn:disabled { background: #E5E0EF; color: #A89FC0; cursor: not-allowed; }
+.isoflow-btn--play {
+  background: white;
+  color: #7C5CFC;
+  border: 2px solid #E5E0EF;
+}
+.isoflow-btn--play:hover { background: #EEE9FF; border-color: #C4B5FD; }
+
+.isoflow-dots { display: flex; gap: 5px; align-items: center; }
+.isoflow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #E5E0EF;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.2s, transform 0.2s;
+}
+.isoflow-dot--active { background: #7C5CFC; transform: scale(1.5); }
+
+/* ── Mobile ─────────────────────────────────────────────────────────────────── */
+@media (max-width: 500px) {
+  .isoflow-stage        { height: 380px; }
+  .isoflow-node__label  { font-size: 10px !important; }
+  .isoflow-node__sub    { font-size: 8px !important; }
+  .isoflow-btn          { font-size: 0.74rem; padding: 0.4rem 0.8rem; }
+  .isoflow-packet       { width: 10px; height: 10px; }
+  .isoflow-packet__tag  { font-size: 8px; padding: 2px 7px; }
+  .isoflow-info__label  { font-size: 0.78rem; }
+  .isoflow-info__desc   { font-size: 0.74rem; }
+}

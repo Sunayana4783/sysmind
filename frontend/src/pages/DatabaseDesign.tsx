@@ -1,7 +1,7 @@
-﻿import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import LearningNav from '../components/LearningNav';
-import HLDFlow from '../components/HLDFlow';
+import IsoFlow from '../components/IsoFlow';
 import { databaseFlowMap } from '../components/flows/databaseFlows';
 import { learningAPI, quizAPI, activityAPI, type LearningModule, type QuizData, type QuizResult } from '../services/api';
 import '../styles/learning-theme.css';
@@ -9,12 +9,12 @@ import './DatabaseDesign.css';
 import { useModuleResume } from '../hooks/useModuleResume';
 import './Modules.css';
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// -- Helpers -------------------------------------------------------------------
 const MODULE_TYPE_LABELS: Record<string, string> = {
   content: 'Content', failureCases: 'Failure Cases', interview: 'Interview', quiz: 'Quiz',
 };
 
-// ── ContentModule renderer ────────────────────────────────────────────────────
+// -- ContentModule renderer ----------------------------------------------------
 const ContentModule = ({ mod, completed, onComplete, completing, onNext, isLast }: {
   mod: LearningModule; completed: boolean;
   onComplete: () => void; completing: boolean;
@@ -35,7 +35,7 @@ const ContentModule = ({ mod, completed, onComplete, completing, onNext, isLast 
       {c.animationSteps?.length > 0 && (
         <div className="mod-block">
           <h3 className="mod-section-title">How it works</h3>
-          {databaseFlowMap[mod.title] ? <HLDFlow def={databaseFlowMap[mod.title]} /> : null}
+          {databaseFlowMap[mod.title] ? <IsoFlow def={databaseFlowMap[mod.title]} /> : null}
         </div>
       )}
 
@@ -63,7 +63,7 @@ const ContentModule = ({ mod, completed, onComplete, completing, onNext, isLast 
   );
 };
 
-// ── FailureCases renderer ─────────────────────────────────────────────────────
+// -- FailureCases renderer -----------------------------------------------------
 const FailureCasesModule = ({ mod, completed, onComplete, completing, onNext, isLast }: {
   mod: LearningModule; completed: boolean; onComplete: () => void; completing: boolean;
   onNext: () => void; isLast: boolean;
@@ -111,7 +111,7 @@ const FailureCasesModule = ({ mod, completed, onComplete, completing, onNext, is
             {fc.animationSteps?.length > 0 && (
               <div className="mod-block" style={{ marginTop: '1.25rem' }}>
                 <h4 className="mod-section-title">Failure flow</h4>
-                {databaseFlowMap[fc.title] ? <HLDFlow def={databaseFlowMap[fc.title]} /> : null}
+                {databaseFlowMap[fc.title] ? <IsoFlow def={databaseFlowMap[fc.title]} /> : null}
               </div>
             )}
 
@@ -138,7 +138,7 @@ const FailureCasesModule = ({ mod, completed, onComplete, completing, onNext, is
   );
 };
 
-// ── InterviewQuestions renderer ───────────────────────────────────────────────
+// -- InterviewQuestions renderer -----------------------------------------------
 const InterviewModule = ({ mod, completed, onComplete, completing, onNext, isLast }: {
   mod: LearningModule; completed: boolean; onComplete: () => void; completing: boolean;
   onNext: () => void; isLast: boolean;
@@ -161,7 +161,7 @@ const InterviewModule = ({ mod, completed, onComplete, completing, onNext, isLas
               </div>
               <div className="iq-item__right">
                 <span className={`diff-badge diff-badge--${q.difficulty}`}>{q.difficulty}</span>
-                <span className="iq-item__chevron">{openIdx === i ? '▲' : '▼'}</span>
+                <span className="iq-item__chevron">{openIdx === i ? '?' : '?'}</span>
               </div>
             </button>
             {openIdx === i && (
@@ -188,7 +188,7 @@ const InterviewModule = ({ mod, completed, onComplete, completing, onNext, isLas
   );
 };
 
-// ── Quiz component ────────────────────────────────────────────────────────────
+// -- Quiz component ------------------------------------------------------------
 const QuizModule = ({ mod, completed, onComplete, onQuizStart, onQuizEnd }: {
   mod: LearningModule; completed: boolean; onComplete: () => void;
   onQuizStart: () => void; onQuizEnd: () => void;
@@ -328,7 +328,7 @@ const QuizModule = ({ mod, completed, onComplete, onQuizStart, onQuizEnd }: {
     </div>
   );
 
-  // ── Already passed ────────────────────────────────────────────────────────
+  // -- Already passed --------------------------------------------------------
   // Only show this screen when NOT actively retaking
   if ((completed || quizData?.alreadyPassed) && !retaking && stage !== 'result') return (
     <div className="mod-body">
@@ -371,7 +371,7 @@ const QuizModule = ({ mod, completed, onComplete, onQuizStart, onQuizEnd }: {
     </div>
   );
 
-  // ── Info screen ───────────────────────────────────────────────────────────
+  // -- Info screen -----------------------------------------------------------
   if (stage === 'info' && quizData) return (
     <div className="mod-body">
       <div className="quiz-info-card">
@@ -390,14 +390,14 @@ const QuizModule = ({ mod, completed, onComplete, onQuizStart, onQuizEnd }: {
           <p>You must pass to unlock the next topic</p>
         </div>
         {quizData.attemptsRemaining > 0
-          ? <button className="mark-done-btn" style={{ width: '100%', justifyContent: 'center' }} onClick={startQuiz}>Start Quiz →</button>
+          ? <button className="mark-done-btn" style={{ width: '100%', justifyContent: 'center' }} onClick={startQuiz}>Start Quiz ?</button>
           : <p style={{ color: '#dc2626', fontWeight: 600, textAlign: 'center' }}>No attempts remaining</p>
         }
       </div>
     </div>
   );
 
-  // ── Active quiz ───────────────────────────────────────────────────────────
+  // -- Active quiz -----------------------------------------------------------
   if (stage === 'active' && quizData) {
     const q = quizData.questions[current];
     const progress = ((current + 1) / quizData.questions.length) * 100;
@@ -466,7 +466,7 @@ const QuizModule = ({ mod, completed, onComplete, onQuizStart, onQuizEnd }: {
 
         {/* Navigation */}
         <div className="quiz-nav">
-          <button className="quiz-nav__btn" onClick={() => setCurrent(c => c - 1)} disabled={current === 0}>← Previous</button>
+          <button className="quiz-nav__btn" onClick={() => setCurrent(c => c - 1)} disabled={current === 0}>? Previous</button>
           <span className="quiz-nav__answered">{answered}/{quizData.questions.length} answered</span>
           {current < quizData.questions.length - 1
             ? <button className="quiz-nav__btn quiz-nav__btn--primary" onClick={() => setCurrent(c => c + 1)} disabled={answers[current] === null}>Next →</button>
@@ -479,7 +479,7 @@ const QuizModule = ({ mod, completed, onComplete, onQuizStart, onQuizEnd }: {
     );
   }
 
-  // ── Result screen ─────────────────────────────────────────────────────────
+  // -- Result screen ---------------------------------------------------------
   if (stage === 'result' && result) return (
     <div className="mod-body">
 
@@ -573,7 +573,7 @@ const QuizModule = ({ mod, completed, onComplete, onQuizStart, onQuizEnd }: {
   return null;
 };
 
-// ── Main Caching page ─────────────────────────────────────────────────────────
+// -- Main Caching page ---------------------------------------------------------
 const DatabaseDesign = () => {
   const navigate = useNavigate();
   const [modules, setModules] = useState<LearningModule[]>([]);
@@ -685,7 +685,7 @@ const DatabaseDesign = () => {
           <aside className="caching-sidebar">
             <button className="caching-dropdown__header" onClick={() => setDropdownOpen(v => !v)} aria-expanded={dropdownOpen}>
               <span className="caching-dropdown__title">Database Design Topics</span>
-              <span className={`caching-dropdown__chevron${dropdownOpen ? ' caching-dropdown__chevron--open' : ''}`}>›</span>
+              <span className={`caching-dropdown__chevron${dropdownOpen ? ' caching-dropdown__chevron--open' : ''}`}>�</span>
             </button>
 
             {dropdownOpen && (
