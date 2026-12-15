@@ -180,11 +180,11 @@ router.get('/student-activity/:id', async (req, res) => {
       topicProgress[p.topicSlug].completed.push(p.moduleId);
     }
 
-    // Get actual module counts per topic from modules collection
+    // Get actual module counts per topic (ALL types, matching how progress is tracked)
     const topicTotals = {};
     const slugs = Object.keys(topicProgress);
     await Promise.all(slugs.map(async (slug) => {
-      const count = await db.collection('modules').countDocuments({ topicSlug: slug, type: 'content' });
+      const count = await db.collection('modules').countDocuments({ topicSlug: slug });
       topicTotals[slug] = count || 10;
     }));
     const totalModules = slugs.length > 0

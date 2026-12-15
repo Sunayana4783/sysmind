@@ -138,9 +138,9 @@ const Dashboard = () => {
         // Also fetch actual total module count per topic
         const totalResults = await Promise.all(
           HLD_SLUGS.map(slug =>
-            api.get<{ modules: { type: string }[] }>(`/learning/topics/${slug}/modules`)
-              .then(r => r.data.modules.filter(m => m.type === 'content').length)
-              .catch(() => 10)
+            api.get<{ modules: any[] }>(`/learning/topics/${slug}/modules`)
+              .then(r => r.data.modules.length)   // count ALL module types
+              .catch(() => 13)                     // safe fallback
           )
         );
         if (!cancelled) {
