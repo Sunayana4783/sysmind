@@ -16,24 +16,56 @@ const TOPIC_LABELS: Record<string, string> = {
 const StudentProfile: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [data, setData] = useState<any>(null);
+  const [data, setData]       = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
 
-  useEffect(() => {
+  const loadData = () => {
     if (!id) return;
+    setLoading(true); setFetchError('');
     adminAPI.getStudentDetail(id)
       .then(r => setData(r.data))
-      .catch(() => {})
+      .catch(e => setFetchError(e?.response?.data?.message || e?.message || 'Failed to load.'))
       .finally(() => setLoading(false));
-  }, [id]);
+  };
+
+  useEffect(() => { loadData(); }, [id]);
 
   if (loading) return <div style={{ minHeight:'100vh', background:'#F8FAFC' }}><AdminNav/><div className="adm-loading"><div className="adm-spinner"/></div></div>;
-  if (!data) return <div style={{ minHeight:'100vh', background:'#F8FAFC' }}><AdminNav/><div className="adm-page"><p>Student not found.</p></div></div>;
 
-  const { user, sessions, progress, moduleTests, weeklyTests, activityMap } = data;
-  // Use actual completed count — cap display at real total from DB
-  const actualTotal = data.totalModules || 140;
-  const hldPct = Math.min(100, Math.round((progress.modulesCompleted / actualTotal) * 100));
+  if (fetchError) return (
+    <div style={{ minHeight:'100vh', background:'#F8FAFC' }}>
+      <AdminNav/>
+      <div className="adm-page">
+        <button className="adm-btn adm-btn--outline adm-btn--small" style={{ marginBottom:'1rem' }} onClick={() => navigate(-1)}>← Back</button>
+        <div className="adm-card">
+          <p style={{ color:'#DC2626', fontWeight:700 }}>Error loading student profile</p>
+          <p style={{ color:'#6B7280', fontSize:'0.85rem', marginTop:'0.5rem' }}>{fetchError}</p>
+          <p style={{ color:'#9CA3AF', fontSize:'0.82rem', marginTop:'0.25rem' }}>The backend may be starting up. Wait 30 seconds and retry.</p>
+          <button className="adm-btn adm-btn--primary" style={{ marginTop:'1rem' }} onClick={loadData}>Retry</button>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (!data) return (
+    <div style={{ minHeight:'100vh', background:'#F8FAFC' }}>
+      <AdminNav/>
+      <div className="adm-page">
+        <button className="adm-btn adm-btn--outline adm-btn--small" style={{ marginBottom:'1rem' }} onClick={() => navigate(-1)}>← Back</button>
+        <p>Student not found.</p>
+      </div>
+    </div>
+  );
+
+  const user        = data.user        || {};
+  const sessions    = data.sessions    || { total:0, lastLogin:null, lastLogout:null, history:[] };
+  const progress    = data.progress    || { modulesCompleted:0, topicProgress:{} };
+  const moduleTests = data.moduleTests || { total:0, passed:0, attempts:[] };
+  const weeklyTests = data.weeklyTests || { total:0, results:[] };
+  const topicTotals = data.topicTotals || {};
+  const totalModules = data.totalModules || 140;
+  const hldPct = Math.min(100, Math.round((progress.modulesCompleted / totalModules) * 100));
 
   return (
     <div style={{ minHeight:'100vh', background:'#F8FAFC' }}>
