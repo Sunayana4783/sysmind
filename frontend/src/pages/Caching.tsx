@@ -714,7 +714,7 @@ const Caching = () => {
           <aside className="caching-sidebar">
             <button className="caching-dropdown__header" onClick={() => setDropdownOpen(v => !v)} aria-expanded={dropdownOpen}>
               <span className="caching-dropdown__title">Caching Topics</span>
-              <span className={`caching-dropdown__chevron${dropdownOpen ? ' caching-dropdown__chevron--open' : ''}`}>�</span>
+              <span className={`caching-dropdown__chevron${dropdownOpen ? ' caching-dropdown__chevron--open' : ''}`}>&#8250;</span>
             </button>
 
             {dropdownOpen && (

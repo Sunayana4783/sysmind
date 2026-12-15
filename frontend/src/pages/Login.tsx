@@ -436,9 +436,11 @@ const Login = () => {
           </button>
         </form>
 
+        {/* SIGNUP_HIDDEN: footer link hidden — restore by uncommenting below
         <p className="auth-card__footer">
           Don&apos;t have an account? <Link to="/signup">Sign up</Link>
         </p>
+        */}
       </div>
     </div>
   );

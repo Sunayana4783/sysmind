@@ -71,7 +71,7 @@ const App = () => (
 );
 
 const LIGHT_PAGES = new Set([
-  '/profile', '/dashboard', '/login', '/signup',
+  '/profile', '/dashboard', '/login',
   '/weekly-quiz', '/feedback', '/my-reports', '/notifications',
 ]);
 
@@ -98,7 +98,7 @@ const AppRoutes = () => {
   return (
     <>
       {!hideDarkNav && <Navbar />}
-      {(pathname === '/login' || pathname === '/signup') && <AuthNav />}
+      {(pathname === '/login') && <AuthNav />}
 
       <Suspense fallback={<PageLoader />}>
         <Routes>
@@ -106,7 +106,8 @@ const AppRoutes = () => {
           <Route path="/" element={<Navigate to="/login" replace />} />
 
           {/* ── Auth ── */}
-          <Route path="/signup" element={<PublicRoute><SignUp /></PublicRoute>} />
+          {/* SIGNUP_HIDDEN: route kept but redirects to login — restore by changing Navigate to <PublicRoute><SignUp /></PublicRoute> */}
+          <Route path="/signup" element={<Navigate to="/login" replace />} />
           <Route path="/login"  element={<PublicRoute><Login /></PublicRoute>} />
 
           {/* ── User routes ── */}
