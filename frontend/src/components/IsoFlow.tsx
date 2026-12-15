@@ -1,17 +1,11 @@
 /**
  * IsoFlow — Universal isometric diagram engine.
- * Accepts any FlowDef and renders it as an interactive hexagonal-cube diagram.
- * Modelled after CacheBasicsIso but driven entirely by data, not hardcoded.
  *
- * Features:
- *  - Auto-layouts nodes in a smart grid based on count (2–8 nodes)
- *  - Hexagonal SVG cube nodes with 3-face shading (top/left/right)
- *  - Per-node-type colours and icons
- *  - SVG connection lines computed from real pixel positions via ResizeObserver
- *  - GSAP packet animation along each active edge
- *  - Click any node → jump to its first appearance step
- *  - Auto-play, pause/resume, prev/next controls
- *  - Fully responsive: mobile positions + smaller hex size
+ * Fixes vs v1:
+ *  1. Node positions derived from each FlowDef's own {position}/{mobilePosition}
+ *     coordinates → every diagram has its own unique topology.
+ *  2. Icons rendered INSIDE the CubeNode SVG via <foreignObject> so they are
+ *     always centred on the cube face regardless of hex size.
  */
 
 import React, {
@@ -41,229 +35,249 @@ const TYPE_PALETTE: Record<string, NodePalette> = {
 
 function inferType(id: string, label: string): string {
   const s = (id + ' ' + label).toLowerCase();
-  if (/user|client|browser|mobile/.test(s))               return 'user';
-  if (/redis|cache|memcache/.test(s))                     return 'cache';
-  if (/db|database|sql|nosql|postgres|mongo|dynamo|cassandra/.test(s)) return 'db';
-  if (/queue|mq|kafka|rabbit|sqs|msg|stream/.test(s))     return 'queue';
-  if (/gateway|gw|api.?gw|entry/.test(s))                 return 'gateway';
-  if (/cloud|cdn|edge/.test(s))                           return 'cloud';
-  if (/lb|load.?bal|nlb|alb/.test(s))                     return 'lb';
-  if (/monitor|metric|observe|trace|log|obs/.test(s))     return 'monitor';
-  if (/server|svc|service|app|worker|node/.test(s))       return 'server';
+  if (/user|client|browser|mobile/.test(s))                              return 'user';
+  if (/redis|cache|memcache/.test(s))                                    return 'cache';
+  if (/db|database|sql|nosql|postgres|mongo|dynamo|cassandra/.test(s))   return 'db';
+  if (/queue|mq|kafka|rabbit|sqs|msg|stream/.test(s))                    return 'queue';
+  if (/gateway|gw|api.?gw|entry/.test(s))                               return 'gateway';
+  if (/cloud|cdn|edge/.test(s))                                          return 'cloud';
+  if (/lb|load.?bal|nlb|alb|hash.?ring/.test(s))                        return 'lb';
+  if (/monitor|metric|observe|trace|log|obs/.test(s))                    return 'monitor';
+  if (/server|svc|service|app|worker|node/.test(s))                      return 'server';
   return 'box';
 }
 
 function getPalette(id: string, label: string): NodePalette {
-  const t = inferType(id, label);
-  return TYPE_PALETTE[t] ?? TYPE_PALETTE.box;
+  return TYPE_PALETTE[inferType(id, label)] ?? TYPE_PALETTE.box;
 }
 
-// ─── SVG icons per type ───────────────────────────────────────────────────────
-const Icons: Record<string, React.FC<{active:boolean}>> = {
-  user: ({ active }) => (
-    <svg width="30" height="30" viewBox="0 0 44 44" fill="none">
-      <circle cx="22" cy="14" r="7" fill="white" opacity={active ? 0.98 : 0.8}/>
-      <path d="M6 40c0-8.84 7.16-16 16-16s16 7.16 16 16"
-        stroke="white" strokeWidth="3" strokeLinecap="round" fill="none" opacity={active ? 0.95 : 0.7}/>
-    </svg>
-  ),
-  server: ({ active }) => (
-    <svg width="30" height="30" viewBox="0 0 44 44" fill="none">
-      <rect x="4" y="6"  width="36" height="9"  rx="3" fill="white" opacity={active ? 0.95 : 0.7}/>
-      <rect x="4" y="18" width="36" height="9"  rx="3" fill="white" opacity={active ? 0.75 : 0.55}/>
-      <rect x="4" y="30" width="36" height="9"  rx="3" fill="white" opacity={active ? 0.55 : 0.4}/>
-      <circle cx="35" cy="10.5" r="2.5" fill="#22c55e"/>
-    </svg>
-  ),
-  db: ({ active }) => (
-    <svg width="30" height="30" viewBox="0 0 44 44" fill="none">
-      <ellipse cx="22" cy="10" rx="14" ry="5.5" fill="white" opacity={active ? 0.95 : 0.75}/>
-      <rect x="8" y="10" width="28" height="20" fill="white" opacity={active ? 0.65 : 0.45}/>
-      <ellipse cx="22" cy="30" rx="14" ry="5.5" fill="white" opacity={active ? 0.9 : 0.7}/>
-      <line x1="8" y1="16" x2="36" y2="16" stroke="white" strokeWidth="1" opacity="0.4"/>
-      <line x1="8" y1="22" x2="36" y2="22" stroke="white" strokeWidth="1" opacity="0.4"/>
-    </svg>
-  ),
-  cache: ({ active }) => (
-    <svg width="30" height="30" viewBox="0 0 44 44" fill="none">
-      <path d="M26 4L14 24h10l-4 16 16-20H26L30 4z"
-        fill="white" opacity={active ? 0.95 : 0.75}/>
-    </svg>
-  ),
-  queue: ({ active }) => (
-    <svg width="30" height="30" viewBox="0 0 44 44" fill="none">
-      <rect x="4" y="8"  width="36" height="7" rx="2" fill="white" opacity={active ? 0.95 : 0.75}/>
-      <rect x="4" y="19" width="36" height="7" rx="2" fill="white" opacity={active ? 0.75 : 0.55}/>
-      <rect x="4" y="30" width="36" height="7" rx="2" fill="white" opacity={active ? 0.55 : 0.4}/>
-      <path d="M38 3l5 5-5 5" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity="0.9"/>
-    </svg>
-  ),
-  gateway: ({ active }) => (
-    <svg width="30" height="30" viewBox="0 0 44 44" fill="none">
-      <path d="M22 4L6 12v8c0 9.4 6.9 18.1 16 20 9.1-1.9 16-10.6 16-20v-8L22 4z"
-        fill="white" opacity={active ? 0.9 : 0.65}/>
-      <path d="M15 22l5 5 9-10" stroke="#F472B6" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-  ),
-  cloud: ({ active }) => (
-    <svg width="30" height="30" viewBox="0 0 44 44" fill="none">
-      <path d="M34 32H12a9 9 0 010-18 9 9 0 0118-2A7 7 0 1134 32z"
-        fill="white" opacity={active ? 0.9 : 0.65}/>
-    </svg>
-  ),
-  lb: ({ active }) => (
-    <svg width="30" height="30" viewBox="0 0 44 44" fill="none">
-      <circle cx="22" cy="22" r="3" fill="white" opacity="0.9"/>
-      <path d="M22 19V8" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
-      <path d="M8 8h28" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
-      <circle cx="8"  cy="8"  r="4" fill="white" opacity={active ? 0.95 : 0.7}/>
-      <circle cx="36" cy="8"  r="4" fill="white" opacity={active ? 0.95 : 0.7}/>
-      <path d="M8 12v8" stroke="white" strokeWidth="2" strokeLinecap="round" opacity="0.7"/>
-      <path d="M36 12v8" stroke="white" strokeWidth="2" strokeLinecap="round" opacity="0.7"/>
-    </svg>
-  ),
-  monitor: ({ active }) => (
-    <svg width="30" height="30" viewBox="0 0 44 44" fill="none">
-      <rect x="4" y="6" width="36" height="26" rx="4" fill="white" opacity={active ? 0.9 : 0.65}/>
-      <path d="M12 22l5-6 5 8 4-5 4 3" stroke="#FCA5A5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-      <rect x="17" y="34" width="10" height="4" rx="1" fill="white" opacity="0.7"/>
-    </svg>
-  ),
-  box: ({ active }) => (
-    <svg width="30" height="30" viewBox="0 0 44 44" fill="none">
-      <rect x="6" y="6" width="32" height="32" rx="5" fill="white" opacity={active ? 0.9 : 0.65}/>
-      <path d="M6 18h32" stroke="#C4B5FD" strokeWidth="1.5" opacity="0.6"/>
-    </svg>
-  ),
-};
+// ─── SVG icon paths per type (rendered as inline SVG inside cube) ─────────────
+// All icons are drawn in a 44×44 viewBox, white strokes/fills so they pop
+// against any palette colour.
 
-function NodeIcon({ id, label, active }: { id: string; label: string; active: boolean }) {
-  const type = inferType(id, label);
-  const Icon = Icons[type] ?? Icons.box;
-  return <Icon active={active} />;
+function renderIcon(type: string, active: boolean): React.ReactNode {
+  const op = active ? 1 : 0.85;
+  switch (type) {
+    case 'user':
+      return (
+        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" style={{display:'block'}}>
+          <circle cx="22" cy="14" r="8" fill="white" opacity={op}/>
+          <path d="M6 42c0-8.84 7.16-16 16-16s16 7.16 16 16"
+            stroke="white" strokeWidth="3.5" strokeLinecap="round" fill="none" opacity={op}/>
+        </svg>
+      );
+    case 'server':
+      return (
+        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" style={{display:'block'}}>
+          <rect x="4" y="5"  width="36" height="10" rx="3" fill="white" opacity={op}/>
+          <rect x="4" y="18" width="36" height="10" rx="3" fill="white" opacity={op * 0.8}/>
+          <rect x="4" y="31" width="36" height="10" rx="3" fill="white" opacity={op * 0.6}/>
+          <circle cx="36" cy="10" r="3" fill="#22c55e"/>
+          <circle cx="29" cy="10" r="2" fill="white" opacity="0.5"/>
+        </svg>
+      );
+    case 'db':
+      return (
+        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" style={{display:'block'}}>
+          <ellipse cx="22" cy="10" rx="15" ry="6" fill="white" opacity={op}/>
+          <path d="M7 10v22c0 3.31 6.72 6 15 6s15-2.69 15-6V10"
+            fill="white" opacity={op * 0.65}/>
+          <ellipse cx="22" cy="22" rx="15" ry="6" fill="white" opacity={op * 0.35}/>
+          <ellipse cx="22" cy="32" rx="15" ry="6" fill="white" opacity={op * 0.9}/>
+        </svg>
+      );
+    case 'cache':
+      return (
+        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" style={{display:'block'}}>
+          <path d="M27 3L13 25h11l-4 16 18-22H27L31 3z"
+            fill="white" opacity={op}/>
+        </svg>
+      );
+    case 'queue':
+      return (
+        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" style={{display:'block'}}>
+          <rect x="3" y="7"  width="32" height="8" rx="2.5" fill="white" opacity={op}/>
+          <rect x="3" y="18" width="32" height="8" rx="2.5" fill="white" opacity={op * 0.8}/>
+          <rect x="3" y="29" width="32" height="8" rx="2.5" fill="white" opacity={op * 0.6}/>
+          <path d="M38 11l5 5-5 5" stroke="white" strokeWidth="2.5"
+            strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={op}/>
+        </svg>
+      );
+    case 'gateway':
+      return (
+        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" style={{display:'block'}}>
+          <path d="M22 3L5 12v9c0 10.5 7.3 20.3 17 22 9.7-1.7 17-11.5 17-22v-9L22 3z"
+            fill="white" opacity={op * 0.9}/>
+          <path d="M14 22l6 6 10-11"
+            stroke="rgba(219,39,119,0.9)" strokeWidth="3.5"
+            strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      );
+    case 'cloud':
+      return (
+        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" style={{display:'block'}}>
+          <path d="M36 34H10a10 10 0 010-20c.34 0 .67.02 1 .05A11 11 0 0133 20a9 9 0 013 14z"
+            fill="white" opacity={op}/>
+        </svg>
+      );
+    case 'lb':
+      return (
+        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" style={{display:'block'}}>
+          <line x1="22" y1="8" x2="22" y2="22" stroke="white" strokeWidth="3" strokeLinecap="round" opacity={op}/>
+          <line x1="6" y1="8" x2="38" y2="8" stroke="white" strokeWidth="3" strokeLinecap="round" opacity={op}/>
+          <circle cx="6"  cy="8"  r="4.5" fill="white" opacity={op}/>
+          <circle cx="38" cy="8"  r="4.5" fill="white" opacity={op}/>
+          <line x1="6"  y1="12" x2="6"  y2="22" stroke="white" strokeWidth="2.5" strokeLinecap="round" opacity={op * 0.7}/>
+          <line x1="38" y1="12" x2="38" y2="22" stroke="white" strokeWidth="2.5" strokeLinecap="round" opacity={op * 0.7}/>
+          <rect x="14" y="22" width="16" height="8" rx="2" fill="white" opacity={op * 0.8}/>
+          <line x1="22" y1="30" x2="22" y2="38" stroke="white" strokeWidth="3" strokeLinecap="round" opacity={op * 0.7}/>
+        </svg>
+      );
+    case 'monitor':
+      return (
+        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" style={{display:'block'}}>
+          <rect x="3" y="5" width="38" height="28" rx="4" fill="white" opacity={op * 0.9}/>
+          <path d="M10 25l6-8 6 10 5-6 5 4"
+            stroke="rgba(220,38,38,0.8)" strokeWidth="2.8"
+            strokeLinecap="round" strokeLinejoin="round"/>
+          <rect x="17" y="34" width="10" height="5" rx="1.5" fill="white" opacity={op * 0.7}/>
+          <line x1="12" y1="39" x2="32" y2="39" stroke="white" strokeWidth="2.5" strokeLinecap="round" opacity={op * 0.6}/>
+        </svg>
+      );
+    case 'box':
+    default:
+      return (
+        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" style={{display:'block'}}>
+          <rect x="5" y="5" width="34" height="34" rx="6" fill="white" opacity={op * 0.9}/>
+          <line x1="5" y1="17" x2="39" y2="17" stroke="rgba(124,58,237,0.5)" strokeWidth="2"/>
+          <line x1="17" y1="5"  x2="17" y2="39" stroke="rgba(124,58,237,0.3)" strokeWidth="1.5"/>
+        </svg>
+      );
+  }
 }
 
-// ─── Auto-layout: map N nodes to percentage positions ─────────────────────────
-// For each count we have a preset desktop + mobile layout.
-// Nodes are ordered: left-to-right, top-to-bottom like a flow diagram.
+// ─── Convert FlowDef pixel positions → percentage of bounding box ─────────────
+function flowDefsToPercent(
+  nodeDefs: FlowDef['nodes'],
+  isMobile: boolean,
+): Record<string, { cx: number; cy: number }> {
+  // Gather raw pixel coords
+  const coords = nodeDefs.map(n => {
+    const pos = isMobile && n.mobilePosition ? n.mobilePosition : n.position;
+    return { id: n.id, x: pos.x, y: pos.y };
+  });
 
-const LAYOUTS_DESKTOP: Array<Array<{cx:number; cy:number}>> = [
-  /* 1 */ [
-    {cx:50, cy:50},
-  ],
-  /* 2 */ [
-    {cx:22, cy:50}, {cx:78, cy:50},
-  ],
-  /* 3 */ [
-    {cx:15, cy:50}, {cx:50, cy:50}, {cx:85, cy:50},
-  ],
-  /* 4 */ [
-    {cx:15, cy:35}, {cx:50, cy:20}, {cx:85, cy:35}, {cx:50, cy:72},
-  ],
-  /* 5 */ [
-    {cx:12, cy:50}, {cx:35, cy:22}, {cx:65, cy:22}, {cx:88, cy:50}, {cx:50, cy:76},
-  ],
-  /* 6 */ [
-    {cx:12, cy:30}, {cx:50, cy:16}, {cx:88, cy:30}, {cx:12, cy:70}, {cx:50, cy:84}, {cx:88, cy:70},
-  ],
-  /* 7 */ [
-    {cx:50, cy:12}, {cx:14, cy:32}, {cx:86, cy:32}, {cx:50, cy:50}, {cx:14, cy:70}, {cx:86, cy:70}, {cx:50, cy:86},
-  ],
-  /* 8 */ [
-    {cx:12, cy:22}, {cx:40, cy:14}, {cx:70, cy:14}, {cx:88, cy:35},
-    {cx:88, cy:65}, {cx:70, cy:82}, {cx:40, cy:82}, {cx:12, cy:65},
-  ],
-];
+  // Bounding box with padding so nodes aren't clipped at edges
+  const PAD_X = 60; // extra horizontal margin in px so nodes don't sit at the border
+  const PAD_Y = 50;
+  const xs = coords.map(c => c.x);
+  const ys = coords.map(c => c.y);
+  const minX = Math.min(...xs) - PAD_X;
+  const maxX = Math.max(...xs) + PAD_X;
+  const minY = Math.min(...ys) - PAD_Y;
+  const maxY = Math.max(...ys) + PAD_Y;
+  const rangeX = maxX - minX || 1;
+  const rangeY = maxY - minY || 1;
 
-const LAYOUTS_MOBILE: Array<Array<{cx:number; cy:number}>> = [
-  /* 1 */ [{cx:50, cy:50}],
-  /* 2 */ [{cx:18, cy:50}, {cx:82, cy:50}],
-  /* 3 */ [{cx:12, cy:50}, {cx:50, cy:50}, {cx:88, cy:50}],
-  /* 4 */ [
-    {cx:16, cy:32}, {cx:84, cy:32}, {cx:16, cy:72}, {cx:84, cy:72},
-  ],
-  /* 5 */ [
-    {cx:14, cy:50}, {cx:40, cy:18}, {cx:76, cy:18}, {cx:88, cy:50}, {cx:50, cy:80},
-  ],
-  /* 6 */ [
-    {cx:14, cy:26}, {cx:50, cy:12}, {cx:86, cy:26}, {cx:14, cy:72}, {cx:50, cy:86}, {cx:86, cy:72},
-  ],
-  /* 7 */ [
-    {cx:50, cy:10}, {cx:12, cy:30}, {cx:88, cy:30}, {cx:50, cy:52}, {cx:12, cy:72}, {cx:88, cy:72}, {cx:50, cy:90},
-  ],
-  /* 8 */ [
-    {cx:12, cy:18}, {cx:40, cy:10}, {cx:72, cy:10}, {cx:90, cy:30},
-    {cx:90, cy:66}, {cx:72, cy:84}, {cx:40, cy:84}, {cx:12, cy:66},
-  ],
-];
-
-function getPositions(count: number, isMobile: boolean) {
-  const layouts = isMobile ? LAYOUTS_MOBILE : LAYOUTS_DESKTOP;
-  const idx = Math.min(count, layouts.length) - 1;
-  return layouts[Math.max(0, idx)];
+  // Map to 8%–92% range so nodes stay inside stage
+  const pMin = 8, pMax = 92;
+  const map: Record<string, { cx: number; cy: number }> = {};
+  coords.forEach(c => {
+    map[c.id] = {
+      cx: pMin + ((c.x - minX) / rangeX) * (pMax - pMin),
+      cy: pMin + ((c.y - minY) / rangeY) * (pMax - pMin),
+    };
+  });
+  return map;
 }
 
-// ─── Rounded-hex cube node (same maths as CacheBasicsIso) ─────────────────────
+// ─── Rounded-hex cube node — renders icon inside via foreignObject ─────────────
 const CubeNode: React.FC<{
   size: number;
   top: string; left: string; right: string;
   shadow: string;
   active: boolean;
-}> = ({ size: s, top, left, right, shadow, active }) => {
+  iconType: string;
+}> = ({ size: s, top, left, right, shadow, active, iconType }) => {
   const h = s * 0.866;
   const r = s * 0.06;
   const pts = [
-    [s*0.5, 0],
-    [s*0.933, h*0.25],
-    [s*0.933, h*0.75],
-    [s*0.5, h],
-    [s*0.067, h*0.75],
-    [s*0.067, h*0.25],
+    [s*0.5,   0      ],
+    [s*0.933, h*0.25 ],
+    [s*0.933, h*0.75 ],
+    [s*0.5,   h      ],
+    [s*0.067, h*0.75 ],
+    [s*0.067, h*0.25 ],
   ];
   const roundedHex = pts.map((p, i) => {
     const prev = pts[(i + pts.length - 1) % pts.length];
     const next = pts[(i + 1) % pts.length];
-    const dx1 = p[0] - prev[0], dy1 = p[1] - prev[1];
-    const dx2 = next[0] - p[0], dy2 = next[1] - p[1];
-    const len1 = Math.sqrt(dx1*dx1 + dy1*dy1) || 1;
-    const len2 = Math.sqrt(dx2*dx2 + dy2*dy2) || 1;
+    const dx1 = p[0]-prev[0], dy1 = p[1]-prev[1];
+    const dx2 = next[0]-p[0], dy2 = next[1]-p[1];
+    const len1 = Math.sqrt(dx1*dx1+dy1*dy1)||1;
+    const len2 = Math.sqrt(dx2*dx2+dy2*dy2)||1;
     const t1 = Math.min(r, len1/2), t2 = Math.min(r, len2/2);
-    const inx = p[0] - (dx1/len1)*t1, iny = p[1] - (dy1/len1)*t1;
-    const outx = p[0] + (dx2/len2)*t2, outy = p[1] + (dy2/len2)*t2;
+    const inx = p[0]-(dx1/len1)*t1, iny = p[1]-(dy1/len1)*t1;
+    const outx = p[0]+(dx2/len2)*t2, outy = p[1]+(dy2/len2)*t2;
     return `${i===0?'M':'L'}${inx.toFixed(2)},${iny.toFixed(2)} Q${p[0].toFixed(2)},${p[1].toFixed(2)} ${outx.toFixed(2)},${outy.toFixed(2)}`;
-  }).join(' ') + ' Z';
+  }).join(' ')+' Z';
 
   const cx = s*0.5, cy = h*0.5;
   const topFace   = `M${s*0.5},0 L${s*0.933},${h*0.25} L${cx},${cy} L${s*0.067},${h*0.25} Z`;
   const leftFace  = `M${s*0.067},${h*0.25} L${cx},${cy} L${s*0.5},${h} L${s*0.067},${h*0.75} Z`;
   const rightFace = `M${s*0.933},${h*0.25} L${s*0.933},${h*0.75} L${s*0.5},${h} L${cx},${cy} Z`;
 
+  // Icon centred on the top face (which sits in upper half of the hex)
+  const iconSize = s * 0.42;
+  const iconX = cx - iconSize / 2;
+  const iconY = h * 0.1;
+
   return (
-    <div style={{ position:'relative', width:s, height:h, flexShrink:0 }}>
-      <svg width={s} height={h} viewBox={`0 0 ${s} ${h}`}
-        style={{
-          position:'absolute', inset:0, overflow:'visible',
-          filter: active
-            ? `drop-shadow(0 8px 22px ${shadow})`
-            : `drop-shadow(0 3px 8px rgba(0,0,0,0.2))`,
-        }}>
-        <path d={topFace}   fill={top}/>
-        <path d={leftFace}  fill={left}/>
-        <path d={rightFace} fill={right}/>
-        <line x1={cx} y1={0}  x2={cx} y2={cy} stroke="rgba(0,0,0,0.08)" strokeWidth="0.8"/>
-        <line x1={cx} y1={cy} x2={cx} y2={h}  stroke="rgba(0,0,0,0.12)" strokeWidth="1"/>
-        <line x1={s*0.067} y1={h*0.25} x2={cx} y2={cy} stroke="rgba(0,0,0,0.08)" strokeWidth="0.8"/>
-        <line x1={s*0.933} y1={h*0.25} x2={cx} y2={cy} stroke="rgba(0,0,0,0.08)" strokeWidth="0.8"/>
-        <path d={topFace} fill="rgba(255,255,255,0.12)"/>
-        <path d={roundedHex} fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5"/>
-        {active && (
-          <path d={roundedHex} fill="none" stroke={top} strokeWidth="3" opacity="0.4">
-            <animate attributeName="opacity"      values="0.4;0.85;0.4" dur="1.4s" repeatCount="indefinite"/>
-            <animate attributeName="stroke-width" values="3;5;3"        dur="1.4s" repeatCount="indefinite"/>
-          </path>
-        )}
-      </svg>
-    </div>
+    <svg
+      width={s} height={h} viewBox={`0 0 ${s} ${h}`}
+      style={{
+        display: 'block', overflow: 'visible',
+        filter: active
+          ? `drop-shadow(0 8px 22px ${shadow})`
+          : `drop-shadow(0 3px 8px rgba(0,0,0,0.22))`,
+      }}
+    >
+      {/* Three cube faces */}
+      <path d={topFace}   fill={top}/>
+      <path d={leftFace}  fill={left}/>
+      <path d={rightFace} fill={right}/>
+      {/* Face edge lines */}
+      <line x1={cx} y1={0}  x2={cx} y2={cy} stroke="rgba(0,0,0,0.08)" strokeWidth="0.8"/>
+      <line x1={cx} y1={cy} x2={cx} y2={h}  stroke="rgba(0,0,0,0.12)" strokeWidth="1"/>
+      <line x1={s*0.067} y1={h*0.25} x2={cx} y2={cy} stroke="rgba(0,0,0,0.08)" strokeWidth="0.8"/>
+      <line x1={s*0.933} y1={h*0.25} x2={cx} y2={cy} stroke="rgba(0,0,0,0.08)" strokeWidth="0.8"/>
+      {/* Top face highlight */}
+      <path d={topFace} fill="rgba(255,255,255,0.13)"/>
+      {/* Outer border */}
+      <path d={roundedHex} fill="none" stroke="rgba(255,255,255,0.32)" strokeWidth="1.5"/>
+      {/* Active glow ring */}
+      {active && (
+        <path d={roundedHex} fill="none" stroke={top} strokeWidth="3" opacity="0.4">
+          <animate attributeName="opacity"      values="0.4;0.85;0.4" dur="1.4s" repeatCount="indefinite"/>
+          <animate attributeName="stroke-width" values="3;5;3"        dur="1.4s" repeatCount="indefinite"/>
+        </path>
+      )}
+      {/* Icon via foreignObject — centred on top face */}
+      <foreignObject x={iconX} y={iconY} width={iconSize} height={iconSize}
+        style={{ pointerEvents:'none', overflow:'visible' }}>
+        <div
+          // @ts-ignore — xmlns needed for foreignObject in SVG
+          xmlns="http://www.w3.org/1999/xhtml"
+          style={{
+            width: iconSize, height: iconSize,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))',
+          }}
+        >
+          {renderIcon(iconType, active)}
+        </div>
+      </foreignObject>
+    </svg>
   );
 };
 
@@ -272,23 +286,22 @@ const ConnLine: React.FC<{
   from: string; to: string;
   active: boolean; color: string;
   stageW: number; stageH: number; hexR: number;
-  nodePos: Record<string, {cx:number; cy:number}>;
+  nodePos: Record<string, { cx: number; cy: number }>;
   lineId: string;
 }> = ({ from, to, active, color, stageW, stageH, hexR, nodePos, lineId }) => {
   const f = nodePos[from], t = nodePos[to];
   if (!f || !t) return null;
-  const x1r = f.cx/100*stageW, y1r = f.cy/100*stageH;
-  const x2r = t.cx/100*stageW, y2r = t.cy/100*stageH;
-  const dx = x2r-x1r, dy = y2r-y1r;
-  const len = Math.sqrt(dx*dx+dy*dy) || 1;
+  const x1 = f.cx/100*stageW, y1 = f.cy/100*stageH;
+  const x2 = t.cx/100*stageW, y2 = t.cy/100*stageH;
+  const dx = x2-x1, dy = y2-y1;
+  const len = Math.sqrt(dx*dx+dy*dy)||1;
   const ux = dx/len, uy = dy/len;
-  const sx = x1r+ux*hexR, sy = y1r+uy*hexR;
-  const ex = x2r-ux*hexR, ey = y2r-uy*hexR;
+  const sx = x1+ux*hexR, sy = y1+uy*hexR;
+  const ex = x2-ux*hexR, ey = y2-uy*hexR;
+  // Gentle quadratic curve (perpendicular offset = 16px)
+  const mx = (sx+ex)/2 - uy*16;
+  const my = (sy+ey)/2 + ux*16;
   const c = active ? color : '#C4B5FD';
-  const mid = { x:(sx+ex)/2, y:(sy+ey)/2 };
-  // slight curve via quadratic bezier for aesthetics
-  const perpX = -uy * 18, perpY = ux * 18;
-  const qx = mid.x + perpX, qy = mid.y + perpY;
 
   return (
     <svg style={{ position:'absolute', inset:0, width:'100%', height:'100%',
@@ -299,13 +312,15 @@ const ConnLine: React.FC<{
           <path d="M0 1.5L8 5L0 8.5z" fill={c}/>
         </marker>
       </defs>
-      <path d={`M${sx},${sy} Q${qx},${qy} ${ex},${ey}`}
+      <path
+        d={`M${sx},${sy} Q${mx},${my} ${ex},${ey}`}
         stroke={c}
         strokeWidth={active ? 2.6 : 1.4}
         strokeDasharray={active ? '10 5' : '5 6'}
         fill="none"
         markerEnd={`url(#${lineId})`}
-        style={{ transition:'stroke 0.3s, stroke-width 0.3s' }}>
+        style={{ transition:'stroke 0.3s, stroke-width 0.3s' }}
+      >
         {active && (
           <animate attributeName="stroke-dashoffset"
             from="150" to="-20" dur="1.1s" repeatCount="indefinite"/>
@@ -316,9 +331,7 @@ const ConnLine: React.FC<{
 };
 
 // ─── Main IsoFlow component ────────────────────────────────────────────────────
-interface IsoFlowProps { def: FlowDef }
-
-const IsoFlow: React.FC<IsoFlowProps> = ({ def }) => {
+const IsoFlow: React.FC<{ def: FlowDef }> = ({ def }) => {
   const { nodes: nodeDefs, edges: edgeDefs, steps } = def;
 
   const [idx,    setIdx]    = useState(0);
@@ -326,23 +339,19 @@ const IsoFlow: React.FC<IsoFlowProps> = ({ def }) => {
   const [done,   setDone]   = useState(false);
   const pktRef   = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const [stageSize, setStageSize] = useState({ w: 800, h: 400 });
+  const [stageSize, setStageSize] = useState({ w: 800, h: 420 });
   const [isMobile,  setIsMobile]  = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout>|null>(null);
 
-  const step = steps[idx];
+  const step    = steps[idx];
   const HEX_SIZE = isMobile ? 72 : 94;
   const HEX_R    = HEX_SIZE * 0.5;
 
-  // ── Build node position map ────────────────────────────────────────────────
-  const nodePos = useMemo<Record<string, {cx:number; cy:number}>>(() => {
-    const positions = getPositions(nodeDefs.length, isMobile);
-    const map: Record<string, {cx:number; cy:number}> = {};
-    nodeDefs.forEach((n, i) => {
-      map[n.id] = positions[i] ?? { cx: 50, cy: 50 };
-    });
-    return map;
-  }, [nodeDefs, isMobile]);
+  // ── Positions from FlowDef data ────────────────────────────────────────────
+  const nodePos = useMemo(
+    () => flowDefsToPercent(nodeDefs, isMobile),
+    [nodeDefs, isMobile],
+  );
 
   // ── ResizeObserver ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -356,93 +365,64 @@ const IsoFlow: React.FC<IsoFlowProps> = ({ def }) => {
     return () => ro.disconnect();
   }, []);
 
-  // ── Reset to step 0 when def changes ──────────────────────────────────────
-  useEffect(() => {
-    setIdx(0);
-    setPaused(false);
-    setDone(false);
-  }, [def]);
+  // ── Reset on def change ────────────────────────────────────────────────────
+  useEffect(() => { setIdx(0); setPaused(false); setDone(false); }, [def]);
 
   // ── Navigation ─────────────────────────────────────────────────────────────
   const goTo = useCallback((i: number) => {
     setIdx(Math.max(0, Math.min(steps.length - 1, i)));
-    setPaused(true);
-    setDone(false);
+    setPaused(true); setDone(false);
   }, [steps.length]);
 
   // ── Auto-advance ───────────────────────────────────────────────────────────
   useEffect(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
-    if (paused) {
-      timerRef.current = setTimeout(() => setPaused(false), 7000);
-      return;
-    }
+    if (paused) { timerRef.current = setTimeout(() => setPaused(false), 7000); return; }
     if (!done) return;
-    timerRef.current = setTimeout(() => {
-      setIdx(i => (i + 1) % steps.length);
-      setDone(false);
-    }, 1800);
+    timerRef.current = setTimeout(() => { setIdx(i => (i+1) % steps.length); setDone(false); }, 1800);
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
   }, [paused, done, steps.length]);
 
-  // ── GSAP packet animation ──────────────────────────────────────────────────
+  // ── GSAP packet ───────────────────────────────────────────────────────────
   const activeEdgeId = step.animatedEdges?.[0];
   const activeEdge   = edgeDefs.find(e => e.id === activeEdgeId);
-  const edgeColor    = activeEdge
-    ? (step.edgeColor?.[activeEdgeId!] ?? '#7C5CFC')
-    : '#7C5CFC';
+  const edgeColor    = activeEdge ? (step.edgeColor?.[activeEdgeId!] ?? '#7C5CFC') : '#7C5CFC';
 
   useEffect(() => {
     if (!pktRef.current) return;
-    if (!activeEdge) {
-      gsap.set(pktRef.current, { opacity: 0 });
-      setDone(true);
-      return;
-    }
+    if (!activeEdge) { gsap.set(pktRef.current, { opacity:0 }); setDone(true); return; }
     const { w, h } = stageSize;
-    const f = nodePos[activeEdge.source];
-    const t = nodePos[activeEdge.target];
+    const f = nodePos[activeEdge.source], t = nodePos[activeEdge.target];
     if (!f || !t) { setDone(true); return; }
-
     const el = pktRef.current;
     gsap.killTweensOf(el);
-    gsap.set(el, { x: f.cx/100*w, y: f.cy/100*h, opacity: 1, scale: 1 });
+    gsap.set(el, { x: f.cx/100*w, y: f.cy/100*h, opacity:1, scale:1 });
     gsap.timeline({
-      onComplete: () =>
-        gsap.to(el, { opacity: 0, scale: 0.3, duration: 0.25,
-          onComplete: () => setDone(true) }),
-    }).to(el, {
-      x: t.cx/100*w,
-      y: t.cy/100*h,
-      duration: 1.0,
-      ease: 'power2.inOut',
-    });
+      onComplete: () => gsap.to(el, { opacity:0, scale:0.3, duration:0.25, onComplete: ()=>setDone(true) }),
+    }).to(el, { x: t.cx/100*w, y: t.cy/100*h, duration:1.0, ease:'power2.inOut' });
   }, [idx, stageSize, activeEdge, nodePos]);
 
-  // ── Build connections to render ────────────────────────────────────────────
-  // Show: (a) all animated edges for this step, (b) dimmed structural edges
+  // ── Connections ────────────────────────────────────────────────────────────
   const activeEdgeSet = new Set(step.animatedEdges ?? []);
-  const connectionsToRender = useMemo(() => {
-    // Deduplicate: render each pair only once
+  const connections = useMemo(() => {
     const seen = new Set<string>();
-    const result: Array<{ id: string; from: string; to: string; active: boolean; color: string }> = [];
-    edgeDefs.forEach(e => {
+    return edgeDefs.reduce<Array<{ id:string; from:string; to:string; active:boolean; color:string }>>((acc, e) => {
       const key = [e.source, e.target].sort().join('--');
-      if (seen.has(key)) return;
+      if (seen.has(key)) return acc;
       seen.add(key);
       const isActive = activeEdgeSet.has(e.id);
-      const color = isActive ? (step.edgeColor?.[e.id] ?? '#7C5CFC') : '#C4B5FD';
-      result.push({ id: e.id, from: e.source, to: e.target, active: isActive, color });
-    });
-    return result;
+      acc.push({ id: e.id, from: e.source, to: e.target, active: isActive,
+        color: isActive ? (step.edgeColor?.[e.id] ?? '#7C5CFC') : '#C4B5FD' });
+      return acc;
+    }, []);
   }, [edgeDefs, activeEdgeSet, step.edgeColor]);
 
-  // ── Node → step target (click to jump) ────────────────────────────────────
+  // ── Node → step target ────────────────────────────────────────────────────
   const nodeStepTarget = useMemo(() => {
     const map: Record<string, number> = {};
     nodeDefs.forEach(n => {
-      const stepIdx = steps.findIndex(s => s.activeNodes.includes(n.id));
-      map[n.id] = stepIdx >= 0 ? stepIdx : 0;
+      const si = steps.findIndex(s => s.activeNodes.includes(n.id));
+      map[n.id] = si >= 0 ? si : 0;
     });
     return map;
   }, [nodeDefs, steps]);
@@ -450,29 +430,27 @@ const IsoFlow: React.FC<IsoFlowProps> = ({ def }) => {
   return (
     <div className="isoflow-wrapper">
       <div className="isoflow-stage" ref={stageRef}>
-        <div className="isoflow-grid" />
+        <div className="isoflow-grid"/>
 
-        {/* Connection lines */}
-        {connectionsToRender.map(conn => (
-          <ConnLine
-            key={conn.id}
-            from={conn.from} to={conn.to}
-            active={conn.active} color={conn.color}
+        {/* Connections */}
+        {connections.map(c => (
+          <ConnLine key={c.id} from={c.from} to={c.to}
+            active={c.active} color={c.color}
             stageW={stageSize.w} stageH={stageSize.h}
             hexR={HEX_R} nodePos={nodePos}
-            lineId={`ifl-${conn.id}`}
-          />
+            lineId={`ifl-${c.id}`}/>
         ))}
 
         {/* Nodes */}
         {nodeDefs.map(n => {
-          const active  = step.activeNodes.includes(n.id);
-          const pos     = nodePos[n.id];
-          const pal     = getPalette(n.id, n.label);
+          const active   = step.activeNodes.includes(n.id);
+          const pos      = nodePos[n.id];
+          const pal      = getPalette(n.id, n.label);
           const override = step.nodeOverride?.[n.id] ?? {};
-          const isHit  = (override as any).hit;
-          const isMiss = (override as any).miss;
-          const isWarn = (override as any).warn;
+          const isHit    = !!(override as any).hit;
+          const isMiss   = !!(override as any).miss;
+          const isWarn   = !!(override as any).warn;
+          const iconType = inferType(n.id, n.label);
 
           const fTop   = isHit ? '#22c55e' : isMiss ? '#ef4444' : isWarn ? '#f97316'
                        : active ? pal.active : pal.bg;
@@ -481,39 +459,31 @@ const IsoFlow: React.FC<IsoFlowProps> = ({ def }) => {
           const fRight = isHit ? '#14532D' : isMiss ? '#7F1D1D' : isWarn ? '#9a3412'
                        : active ? pal.right : pal.right + '99';
 
-          const sublabel = n.sublabel ?? '';
-          const target   = nodeStepTarget[n.id] ?? 0;
-
           return (
             <div
               key={n.id}
               className={`isoflow-node${active ? ' isoflow-node--active' : ''}`}
-              style={{ left: `${pos.cx}%`, top: `${pos.cy}%` }}
-              onClick={() => goTo(target)}
+              style={{ left:`${pos.cx}%`, top:`${pos.cy}%` }}
+              onClick={() => goTo(nodeStepTarget[n.id] ?? 0)}
               role="button" tabIndex={0}
-              onKeyDown={e => e.key === 'Enter' && goTo(target)}
+              onKeyDown={e => e.key === 'Enter' && goTo(nodeStepTarget[n.id] ?? 0)}
               aria-label={`Jump to step for ${n.label}`}
             >
               <CubeNode
                 size={HEX_SIZE}
                 top={fTop} left={fLeft} right={fRight}
-                shadow={pal.shadow}
-                active={active}
-              >
-              </CubeNode>
-              {/* Icon overlay on the cube */}
-              <div className="isoflow-node__icon">
-                <NodeIcon id={n.id} label={n.label} active={active} />
-              </div>
+                shadow={pal.shadow} active={active}
+                iconType={iconType}
+              />
               <div className="isoflow-node__label"
                 style={{ color: active ? pal.active : '#1E1B4B',
                          fontSize: isMobile ? '10px' : '12px' }}>
                 {n.label}
               </div>
-              {sublabel && (
+              {n.sublabel && (
                 <div className="isoflow-node__sub"
                   style={{ fontSize: isMobile ? '8px' : '10px' }}>
-                  {isHit ? 'HIT ✓' : isMiss ? 'MISS ✗' : isWarn ? '⚠ warn' : sublabel}
+                  {isHit ? 'HIT ✓' : isMiss ? 'MISS ✗' : isWarn ? '⚠ warn' : n.sublabel}
                 </div>
               )}
               {active && (
@@ -525,13 +495,10 @@ const IsoFlow: React.FC<IsoFlowProps> = ({ def }) => {
           );
         })}
 
-        {/* Animated packet */}
+        {/* Packet dot */}
         {activeEdge && (
-          <div
-            ref={pktRef}
-            className="isoflow-packet"
-            style={{ background: edgeColor, boxShadow: `0 0 14px ${edgeColor}` }}
-          >
+          <div ref={pktRef} className="isoflow-packet"
+            style={{ background: edgeColor, boxShadow:`0 0 14px ${edgeColor}` }}>
             <span className="isoflow-packet__tag" style={{ background: edgeColor }}>
               {activeEdge.label}
             </span>
@@ -543,7 +510,7 @@ const IsoFlow: React.FC<IsoFlowProps> = ({ def }) => {
 
       {/* Info panel */}
       <div className="isoflow-info">
-        <span className="isoflow-pill">{idx + 1} / {steps.length}</span>
+        <span className="isoflow-pill">{idx+1} / {steps.length}</span>
         <div className="isoflow-info__text">
           <span className="isoflow-info__label">{step.label}</span>
           <span className="isoflow-info__desc">{step.description}</span>
@@ -552,25 +519,18 @@ const IsoFlow: React.FC<IsoFlowProps> = ({ def }) => {
 
       {/* Controls */}
       <div className="isoflow-controls">
-        <button className="isoflow-btn" onClick={() => goTo(idx - 1)} disabled={idx === 0}>
-          ← Prev
-        </button>
+        <button className="isoflow-btn" onClick={() => goTo(idx-1)} disabled={idx===0}>← Prev</button>
         <div className="isoflow-dots">
-          {steps.map((_, i) => (
-            <button
-              key={i}
-              className={`isoflow-dot${i === idx ? ' isoflow-dot--active' : ''}`}
-              onClick={() => goTo(i)}
-              aria-label={`Step ${i + 1}`}
-            />
+          {steps.map((_,i) => (
+            <button key={i}
+              className={`isoflow-dot${i===idx?' isoflow-dot--active':''}`}
+              onClick={() => goTo(i)} aria-label={`Step ${i+1}`}/>
           ))}
         </div>
-        <button className="isoflow-btn isoflow-btn--play" onClick={() => setPaused(p => !p)}>
+        <button className="isoflow-btn isoflow-btn--play" onClick={() => setPaused(p=>!p)}>
           {paused ? '▶ Play' : '⏸ Pause'}
         </button>
-        <button className="isoflow-btn" onClick={() => goTo(idx + 1)} disabled={idx === steps.length - 1}>
-          Next →
-        </button>
+        <button className="isoflow-btn" onClick={() => goTo(idx+1)} disabled={idx===steps.length-1}>Next →</button>
       </div>
     </div>
   );

@@ -58,22 +58,7 @@
   transform: translate(-50%, calc(-50% - 8px)) scale(1.04);
 }
 
-/* Icon sits on top of the cube */
-.isoflow-node__icon {
-  position: absolute;
-  /* Vertically centered over the cube body — cube height = size * 0.866 */
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* Take up the cube height only, not labels below */
-  height: calc(var(--hex-h, 82px));
-  pointer-events: none;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));
-}
-
+/* Icon is now rendered inside the CubeNode SVG via foreignObject — no overlay div needed */
 .isoflow-node__label {
   font-weight: 800;
   color: #1E1B4B;
