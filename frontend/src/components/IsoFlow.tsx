@@ -39,73 +39,148 @@ const TYPE_PALETTE: Record<string, NodePalette> = {
   calc:      { bg:'#A5B4FC', active:'#4F46E5', left:'#4338CA', right:'#312E81', shadow:'rgba(79,70,229,0.4)' },
   protocol:  { bg:'#FCD34D', active:'#B45309', left:'#92400E', right:'#78350F', shadow:'rgba(180,83,9,0.5)' },
   box:       { bg:'#C4B5FD', active:'#7C3AED', left:'#6D28D9', right:'#4C1D95', shadow:'rgba(124,58,237,0.4)' },
+  concept:   { bg:'#E879F9', active:'#A21CAF', left:'#86198F', right:'#701A75', shadow:'rgba(162,28,175,0.5)' },
+};
+
+// ─── Node role lookup: exact ID → type ───────────────────────────────────────
+// This covers every distinct concept node across all 14 flow files.
+// When an ID matches here, we skip regex entirely — most reliable.
+const ID_TYPE_MAP: Record<string, string> = {
+  // ── Users / clients
+  usr:'user', cl:'user', c1:'user', c2:'user', c3:'user',
+  mob:'user', web:'user', u:'user',
+
+  // ── App servers / services
+  app:'server', app1:'server', app2:'server', srv:'server',
+  s1:'server', s2:'server', s3:'server', s4:'server',
+  svc:'server', svca:'server', svcb:'server',
+  bl:'server', mono:'server', rp:'server', pool:'server',
+  ms1:'server', ms2:'server', ms:'server',
+  us:'server', os:'server', ps:'server',  // user/order/payment svc
+  p1:'server', p2:'server',               // producer services
+
+  // ── Databases / storage nodes
+  db:'db', dba:'db', dbb:'db',
+  sql:'db', nos:'db', col:'db', doc:'db', kv:'db', gph:'db',
+  n1:'db', n2:'db', n3:'db', n4:'db',   // distributed nodes
+  sh1:'db', sh2:'db', sh3:'db',          // shards
+  pri:'db', rep:'db',                    // primary / replica
+  r1:'db', r2:'db',                      // read replicas
+
+  // ── Cache nodes (the actual cache store, not policies)
+  cache:'cache', cch:'cache', red:'cache', redis:'cache',
+  st:'cache', ss:'cache',                // session store / state store
+
+  // ── Eviction policy concept boxes (NOT cache icons)
+  lru:'concept', lfu:'concept', ttl:'concept',
+  evicted:'concept', evict:'concept',
+
+  // ── Message queues / brokers
+  q:'queue', q1:'queue', q2:'queue', mq:'queue',
+  brk:'queue', dlq:'queue', que:'queue',
+  prod:'queue', cons:'queue', rmq:'queue', sqs:'queue',
+  kafka:'queue', top:'queue',
+  p1q:'queue', p2q:'queue',
+
+  // ── API Gateway / security
+  gw:'gateway', ag:'gateway', waf:'gateway',
+  auth:'gateway', rl:'gateway', inet:'gateway',
+  cdn:'cloud',
+
+  // ── Load balancers
+  lb:'lb', lb1:'lb', lb2:'lb',
+  l4:'lb', l7:'lb', dns:'lb', ring:'lb',
+  rr:'lb', lc:'lb', ip:'lb',
+  hw:'lb', sw:'lb', cld:'lb',
+
+  // ── CDN / cloud / edge
+  ori:'cloud', push:'cloud', pull:'cloud',
+  purge:'cloud', e1:'cloud', e2:'cloud', e3:'cloud',
+  edge:'cloud',
+
+  // ── Monitoring / observability
+  prom:'monitor', graf:'monitor', kb:'monitor',
+  alrt:'monitor', mon:'monitor', obs:'monitor',
+  trc:'monitor', sli:'monitor', slo:'monitor', sla:'monitor',
+  err:'monitor', lat:'monitor',
+
+  // ── Resources (CPU, Memory, Network, Storage)
+  cpu:'resource', mem:'resource', bw:'resource',
+  net:'resource', sto:'resource', sat:'resource',
+  peak:'resource', trf:'resource', rps:'resource',
+  cur:'resource', hi:'resource', lo:'resource',
+  big:'resource', vu:'resource', inf:'resource',
+  lim:'resource',
+
+  // ── Stream processors / windows
+  str:'worker', win:'worker', wm:'worker',
+  fl:'worker', ks:'worker',
+
+  // ── Containers / k8s
+  k8s:'container', pod:'container', img:'container',
+  code:'container', ci:'container', dep:'container',
+
+  // ── Circuit breaker / retry / fix patterns
+  cb:'pattern', ret:'pattern', fb:'pattern',
+  fix:'pattern', inv:'pattern', blk:'pattern',
+  saga:'pattern', pat:'pattern', atk:'pattern',
+
+  // ── Data / event nodes
+  evt:'data', ent:'data', raw:'data',
+  enr:'data', fil:'data', rec:'data', top2:'data',
+
+  // ── Architecture concepts
+  req:'arch', hld:'arch', lld:'arch', nfr:'arch',
+  trd:'arch', adr:'arch', ans:'arch', est:'arch',
+  deep:'arch', prob:'arch', sys:'arch', sep:'arch',
+  sca:'arch', rel:'arch', obs2:'arch',
+  cap:'arch', bc1:'arch', bc2:'arch', bc3:'arch',
+  dom:'arch', api:'arch',
+
+  // ── Protocols
+  rest:'protocol', grpc:'protocol', ws:'protocol',
+  sse:'protocol', poll:'protocol',
+
+  // ── Estimation / calculation nodes
+  dau:'calc', day:'calc', yr:'calc', calc:'calc',
 };
 
 function inferType(id: string, label: string): string {
-  const i = id.toLowerCase();
+  const i = id.toLowerCase().replace(/[^a-z0-9]/g, '');  // strip dashes etc.
   const l = label.toLowerCase();
 
-  // ── ID-first matching (most precise) ─────────────────────────────────────
+  // 1. Exact ID lookup first (most reliable)
+  if (ID_TYPE_MAP[i]) return ID_TYPE_MAP[i];
+  if (ID_TYPE_MAP[id.toLowerCase()]) return ID_TYPE_MAP[id.toLowerCase()];
 
-  // User / client
-  if (/^(usr|cl\b|c1\b|c2\b|c3\b|mob|web\b|u\b)/.test(i) || /user|client|browser|mobile/.test(l)) return 'user';
+  // 2. ID prefix patterns
+  if (/^(sh\d)/.test(i))  return 'db';        // sh1, sh2, sh3
+  if (/^(n\d)/.test(i))   return 'db';        // n1, n2, n3
+  if (/^(e\d)/.test(i))   return 'cloud';     // e1, e2, e3 edge PoPs
+  if (/^(lb\d)/.test(i))  return 'lb';        // lb1, lb2
+  if (/^(db)/.test(i))    return 'db';        // dba, dbb
+  if (/^(app\d)/.test(i)) return 'server';
+  if (/^(svc)/.test(i))   return 'server';
+  if (/^(ms\d)/.test(i))  return 'server';
+  if (/^(bc\d)/.test(i))  return 'arch';
+  if (/^(cap)/.test(i))   return 'arch';
 
-  // Load balancer (must come before server so lb* doesn't become server)
-  if (/^(lb\d*|l4|l7|dns|ring|rr|lc|ip)\b/.test(i) || /load.?bal|nlb|alb|dns lb|hash ring|round.?robin/.test(l)) return 'lb';
+  // 3. Label-based matching (only for unlisted IDs)
+  if (/^(user|client|browser|mobile app)/.test(l))                        return 'user';
+  if (/^(redis|memcached|cache layer|cache store)/.test(l))               return 'cache';
+  if (/^(database|postgresql|mysql|mongodb|cassandra|dynamo)/.test(l))    return 'db';
+  if (/replica|shard|primary|secondary/.test(l))                          return 'db';
+  if (/kafka|rabbit|message queue|event bus|broker/.test(l))              return 'queue';
+  if (/api gateway|load balancer|nginx|haproxy/.test(l))                  return 'lb';
+  if (/cdn|cloud front|edge pop|cloudflare/.test(l))                      return 'cloud';
+  if (/prometheus|grafana|kibana|datadog|alert|pagerduty/.test(l))        return 'monitor';
+  if (/kubernetes|docker|container|pod\b|k8s/.test(l))                    return 'container';
+  if (/circuit breaker|retry|fallback|bulkhead/.test(l))                  return 'pattern';
+  if (/^(cpu|memory|bandwidth|network|storage|latency|throughput)/.test(l)) return 'resource';
+  if (/^(rest api|grpc|websocket|long polling|server.sent)/.test(l))      return 'protocol';
 
-  // Database / replica / shard / node
-  if (/^(db[a-z]?\d*|sh\d+|n\d+|pri\b|rep\b|sql|nos|col|doc|kv|gph)\b/.test(i) || /database|replica|shard|primary|secondary|postgres|mongo|cassandra|dynamo|neo4j/.test(l)) return 'db';
-
-  // Cache / Redis
-  if (/^(cache|cch|red\b|redis|lru|lfu|ttl|evict)\b/.test(i) || /redis|cache|memcache|in.?mem|evict/.test(l)) return 'cache';
-
-  // Message queue / broker / topic / producer / consumer
-  if (/^(q\d*|mq\b|brk|dlq|que|prod|cons|rmq|sqs|top\b|p\d-q|kafka)\b/.test(i) || /queue|kafka|rabbit|broker|topic|message bus/.test(l)) return 'queue';
-
-  // Gateway / WAF / auth / rate-limit
-  if (/^(gw\b|ag\b|waf|auth|rl\b|inet)\b/.test(i) || /gateway|api gw|waf|shield/.test(l)) return 'gateway';
-
-  // CDN / cloud / edge / origin / push/pull cache
-  if (/^(cdn|ori|e\d+\b|cld|push|pull|purge)\b/.test(i) || /cdn|cloud|edge\b|region|pop\b/.test(l)) return 'cloud';
-
-  // Monitoring / observability / alerts / SLI/SLO
-  if (/^(prom|graf|kb\b|alrt|mon\b|obs|trc|sli|slo|sla)\b/.test(i) || /grafana|kibana|pagerduty|prometheus|alert|observe|trace/.test(l)) return 'monitor';
-
-  // CPU / resource / capacity metric boxes
-  if (/^(cpu|mem|bw|sto|sat|cur|hi\b|lo\b|opt|peak|trf|rps|lat|err)\b/.test(i) || /^(cpu|memory|bandwidth|storage|throughput|latency)$/.test(l)) return 'resource';
-
-  // Stream processor / window / Kafka Streams / Flink
-  if (/^(str\b|win|wm|fl\b|ks\b|flink)\b/.test(i) || /flink|kafka streams|tumbling|sliding window|stream process/.test(l)) return 'worker';
-
-  // Kubernetes / container / pod / deploy / CI
-  if (/^(k8s|pod\b|img|code\b|ci\b|dep\b)\b/.test(i) || /kubernetes|docker|container|pod\b/.test(l)) return 'container';
-
-  // Circuit breaker / retry / fix / pattern
-  if (/^(cb\b|ret\b|fb\b|fix\b|pat\b|inv\b|blk|saga)\b/.test(i) || /circuit|retry|fallback|fix\b|pattern|bulkhead/.test(l)) return 'pattern';
-
-  // Data / event / record / schema
-  if (/^(evt\b|ent\b|raw\b|enr|fil|rec\b|sch\b)\b/.test(i) || /^(event|record|schema|payload)$/.test(l)) return 'data';
-
-  // Estimation/calculation box nodes (IDs like rps, dau, r-d, d-y, a-p etc.)
-  if (/^(dau|rps|calc|day|yr|r-|d-|a-p|w-p|m-s|b-sv|s-sv|s-r\b|q-r|q-s|r-c)\b/.test(i)) return 'calc';
-
-  // Architecture concept boxes
-  if (/^(req\b|hld\b|lld\b|nfr\b|trd\b|adr\b|ans\b|est\b|deep\b|prob\b|sys\b|sep\b|sca\b)\b/.test(i)) return 'arch';
-
-  // Communication protocol boxes
-  if (/^(rest\b|grpc\b|ws\b|sse\b|poll\b)\b/.test(i) || /^(rest|grpc|websocket|long.?poll|server.?sent)$/.test(l)) return 'protocol';
-
-  // Server / app / service / pool — broad fallback
-  if (/^(app\d*|srv\b|s\d+\b|svc[ab]?\b|bl\b|mono\b|rp\b|pool\b|ms\d*)\b/.test(i) || /server|service|svc\b|app\b|microservice/.test(l)) return 'server';
-
-  // Broad label fallbacks
-  if (/database|replica|shard|primary|storage|persist/.test(l)) return 'db';
-  if (/redis|cache|ttl|lru|lfu/.test(l))                        return 'cache';
-  if (/queue|kafka|rabbit|broker|topic/.test(l))                 return 'queue';
-  if (/gateway|gw\b|waf|auth\b/.test(l))                        return 'gateway';
-  if (/cdn|cloud|edge\b|region/.test(l))                        return 'cloud';
-  if (/load.?bal|nlb|alb/.test(l))                              return 'lb';
-  if (/monitor|metric|alert|trace/.test(l))                     return 'monitor';
+  // 4. Broad server fallback
+  if (/server|service|app server|worker/.test(l)) return 'server';
 
   return 'box';
 }
@@ -205,6 +280,15 @@ function renderIcon(type: string, active: boolean): React.ReactNode {
             strokeLinecap="round" strokeLinejoin="round"/>
           <rect x="17" y="34" width="10" height="5" rx="1.5" fill="white" opacity={op * 0.7}/>
           <line x1="12" y1="39" x2="32" y2="39" stroke="white" strokeWidth="2.5" strokeLinecap="round" opacity={op * 0.6}/>
+        </svg>
+      );
+    // Concept / policy nodes (LRU, LFU, TTL, Evicted, CAP, etc.) — tag/label icon
+    case 'concept':
+      return (
+        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" style={{display:'block'}}>
+          <path d="M6 6h18l14 16-14 16H6V6z" fill="white" opacity={op * 0.9}/>
+          <circle cx="14" cy="22" r="3.5" fill="rgba(162,28,175,0.6)"/>
+          <line x1="14" y1="10" x2="14" y2="34" stroke="rgba(162,28,175,0.3)" strokeWidth="1.5"/>
         </svg>
       );
     // Pattern / Fix / Circuit breaker / Retry (wrench/gear icon)
