@@ -63,9 +63,11 @@ const StudentProfile: React.FC = () => {
   const progress    = data.progress    || { modulesCompleted:0, topicProgress:{} };
   const moduleTests = data.moduleTests || { total:0, passed:0, attempts:[] };
   const weeklyTests = data.weeklyTests || { total:0, results:[] };
-  const topicTotals = data.topicTotals || {};
+  const topicTotals  = data.topicTotals  || {};
   const totalModules = data.totalModules || 140;
-  const hldPct = Math.min(100, Math.round((progress.modulesCompleted / totalModules) * 100));
+  // For the header, compute from topicTotals so it matches what's shown per card
+  const displayTotal = Object.values(topicTotals).reduce((a: number, b: any) => a + Number(b), 0) || totalModules;
+  const hldPct = Math.min(100, Math.round((progress.modulesCompleted / displayTotal) * 100));
 
   return (
     <div style={{ minHeight:'100vh', background:'#F8FAFC' }}>
@@ -125,15 +127,15 @@ const StudentProfile: React.FC = () => {
           <div style={{ marginBottom:'1rem' }}>
             <div style={{ display:'flex', justifyContent:'space-between', fontSize:'0.85rem', fontWeight:700, marginBottom:4 }}>
               <span>HLD Completion</span>
-              <span style={{ color:'#7C5CFC' }}>{hldPct}% — {progress.modulesCompleted} of {totalModules} modules</span>
+              <span style={{ color:'#7C5CFC' }}>{hldPct}% — {progress.modulesCompleted} of {displayTotal} modules</span>
             </div>
             <div className="adm-progress"><div className="adm-progress__fill" style={{ width:`${hldPct}%` }}/></div>
           </div>
           <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))', gap:'0.75rem' }}>
             {Object.entries(progress.topicProgress).map(([slug, tp]: [string, any]) => {
-              // Use actual module count per topic if available, else fallback to 10
-              const topicTotal = data.topicTotals?.[slug] || 10;
-              const completed = tp.completed.length;
+              const completed  = tp.completed.length;
+              // Use actual DB count; if not available yet, use completed count itself
+              const topicTotal = topicTotals[slug] || completed || 10;
               const pct = Math.min(100, Math.round((completed / topicTotal) * 100));
               return (
                 <div key={slug} style={{ background:'white', borderRadius:10, padding:'0.75rem', border:'1px solid #E5E7EB' }}>
