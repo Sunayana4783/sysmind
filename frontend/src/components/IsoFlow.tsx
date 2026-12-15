@@ -34,50 +34,78 @@ const TYPE_PALETTE: Record<string, NodePalette> = {
   data:      { bg:'#6EE7B7', active:'#059669', left:'#047857', right:'#064E3B', shadow:'rgba(5,150,105,0.4)' },
   container: { bg:'#93C5FD', active:'#2563EB', left:'#1D4ED8', right:'#1E3A8A', shadow:'rgba(37,99,235,0.5)' },
   worker:    { bg:'#C084FC', active:'#9333EA', left:'#7E22CE', right:'#581C87', shadow:'rgba(147,51,234,0.5)' },
+  resource:  { bg:'#FB923C', active:'#EA580C', left:'#C2410C', right:'#7C2D12', shadow:'rgba(234,88,12,0.5)' },
+  arch:      { bg:'#94A3B8', active:'#475569', left:'#334155', right:'#1E293B', shadow:'rgba(71,85,105,0.5)' },
+  calc:      { bg:'#A5B4FC', active:'#4F46E5', left:'#4338CA', right:'#312E81', shadow:'rgba(79,70,229,0.4)' },
+  protocol:  { bg:'#FCD34D', active:'#B45309', left:'#92400E', right:'#78350F', shadow:'rgba(180,83,9,0.5)' },
   box:       { bg:'#C4B5FD', active:'#7C3AED', left:'#6D28D9', right:'#4C1D95', shadow:'rgba(124,58,237,0.4)' },
 };
 
 function inferType(id: string, label: string): string {
-  const s = (id + ' ' + label).toLowerCase();
+  const i = id.toLowerCase();
+  const l = label.toLowerCase();
+
+  // ── ID-first matching (most precise) ─────────────────────────────────────
 
   // User / client
-  if (/\buser|client|browser|mobile|usr|mob\b/.test(s))                           return 'user';
+  if (/^(usr|cl\b|c1\b|c2\b|c3\b|mob|web\b|u\b)/.test(i) || /user|client|browser|mobile/.test(l)) return 'user';
 
-  // Cache / Redis / in-memory
-  if (/redis|cache|memcache|in.?mem|ttl\b|lru|lfu|evict/.test(s))                return 'cache';
+  // Load balancer (must come before server so lb* doesn't become server)
+  if (/^(lb\d*|l4|l7|dns|ring|rr|lc|ip)\b/.test(i) || /load.?bal|nlb|alb|dns lb|hash ring|round.?robin/.test(l)) return 'lb';
 
-  // Database / storage
-  if (/\bdb\b|database|sql|nosql|postgres|mongo|dynamo|cassandra|replica|shard|primary|secondary|master|slave|storage|persist|origin\b/.test(s)) return 'db';
+  // Database / replica / shard / node
+  if (/^(db[a-z]?\d*|sh\d+|n\d+|pri\b|rep\b|sql|nos|col|doc|kv|gph)\b/.test(i) || /database|replica|shard|primary|secondary|postgres|mongo|cassandra|dynamo|neo4j/.test(l)) return 'db';
 
-  // Message queue / broker / stream / topic
-  if (/queue|kafka|rabbit|sqs|mq\b|broker|topic|consumer|producer|stream|dlq|fifo/.test(s)) return 'queue';
+  // Cache / Redis
+  if (/^(cache|cch|red\b|redis|lru|lfu|ttl|evict)\b/.test(i) || /redis|cache|memcache|in.?mem|evict/.test(l)) return 'cache';
 
-  // API Gateway / WAF / shield / auth
-  if (/gateway|gw\b|api.?gw|waf|shield|auth\b|jwt|oauth|token/.test(s))          return 'gateway';
+  // Message queue / broker / topic / producer / consumer
+  if (/^(q\d*|mq\b|brk|dlq|que|prod|cons|rmq|sqs|top\b|p\d-q|kafka)\b/.test(i) || /queue|kafka|rabbit|broker|topic|message bus/.test(l)) return 'queue';
 
-  // CDN / cloud / edge PoP
-  if (/cdn|cloud|edge\b|pop\b|region|zone/.test(s))                               return 'cloud';
+  // Gateway / WAF / auth / rate-limit
+  if (/^(gw\b|ag\b|waf|auth|rl\b|inet)\b/.test(i) || /gateway|api gw|waf|shield/.test(l)) return 'gateway';
 
-  // Load balancer / consistent hash ring / DNS LB
-  if (/\blb\b|load.?bal|nlb|alb|hash.?ring|\bring\b|dns\b|l4\b|l7\b/.test(s))   return 'lb';
+  // CDN / cloud / edge / origin / push/pull cache
+  if (/^(cdn|ori|e\d+\b|cld|push|pull|purge)\b/.test(i) || /cdn|cloud|edge\b|region|pop\b/.test(l)) return 'cloud';
 
-  // Observability / metrics / monitoring / alerts
-  if (/monitor|metric|observ|trace|log\b|alert|prom|grafan|kibana|elastic|sli|slo|err\b|lat\b/.test(s)) return 'monitor';
+  // Monitoring / observability / alerts / SLI/SLO
+  if (/^(prom|graf|kb\b|alrt|mon\b|obs|trc|sli|slo|sla)\b/.test(i) || /grafana|kibana|pagerduty|prometheus|alert|observe|trace/.test(l)) return 'monitor';
 
-  // Network / fix / solution / pattern nodes (generic labeled boxes in flow files)
-  if (/network|bandwidth|fix\b|solution|pattern|mutex|bloom|lock|circuit|retry|fallback|saga|bulkhead|timeout/.test(s)) return 'pattern';
+  // CPU / resource / capacity metric boxes
+  if (/^(cpu|mem|bw|sto|sat|cur|hi\b|lo\b|opt|peak|trf|rps|lat|err)\b/.test(i) || /^(cpu|memory|bandwidth|storage|throughput|latency)$/.test(l)) return 'resource';
 
-  // Data / record / schema / event nodes
-  if (/event|record|schema|data\b|payload|raw\b|index\b|table|row/.test(s))       return 'data';
+  // Stream processor / window / Kafka Streams / Flink
+  if (/^(str\b|win|wm|fl\b|ks\b|flink)\b/.test(i) || /flink|kafka streams|tumbling|sliding window|stream process/.test(l)) return 'worker';
 
-  // Kubernetes / container / pod / deploy
-  if (/k8s|kubernetes|pod|container|docker|deploy|image\b/.test(s))               return 'container';
+  // Kubernetes / container / pod / deploy / CI
+  if (/^(k8s|pod\b|img|code\b|ci\b|dep\b)\b/.test(i) || /kubernetes|docker|container|pod\b/.test(l)) return 'container';
 
-  // Worker / processor / function / compute
-  if (/worker|processor|consumer|flink|spark|lambda|function|job|task|compute/.test(s)) return 'worker';
+  // Circuit breaker / retry / fix / pattern
+  if (/^(cb\b|ret\b|fb\b|fix\b|pat\b|inv\b|blk|saga)\b/.test(i) || /circuit|retry|fallback|fix\b|pattern|bulkhead/.test(l)) return 'pattern';
 
-  // Server / service / app / microservice
-  if (/server|service|svc\b|app\b|micro|worker|node\b|pool\b|instance/.test(s))  return 'server';
+  // Data / event / record / schema
+  if (/^(evt\b|ent\b|raw\b|enr|fil|rec\b|sch\b)\b/.test(i) || /^(event|record|schema|payload)$/.test(l)) return 'data';
+
+  // Estimation/calculation box nodes (IDs like rps, dau, r-d, d-y, a-p etc.)
+  if (/^(dau|rps|calc|day|yr|r-|d-|a-p|w-p|m-s|b-sv|s-sv|s-r\b|q-r|q-s|r-c)\b/.test(i)) return 'calc';
+
+  // Architecture concept boxes
+  if (/^(req\b|hld\b|lld\b|nfr\b|trd\b|adr\b|ans\b|est\b|deep\b|prob\b|sys\b|sep\b|sca\b)\b/.test(i)) return 'arch';
+
+  // Communication protocol boxes
+  if (/^(rest\b|grpc\b|ws\b|sse\b|poll\b)\b/.test(i) || /^(rest|grpc|websocket|long.?poll|server.?sent)$/.test(l)) return 'protocol';
+
+  // Server / app / service / pool — broad fallback
+  if (/^(app\d*|srv\b|s\d+\b|svc[ab]?\b|bl\b|mono\b|rp\b|pool\b|ms\d*)\b/.test(i) || /server|service|svc\b|app\b|microservice/.test(l)) return 'server';
+
+  // Broad label fallbacks
+  if (/database|replica|shard|primary|storage|persist/.test(l)) return 'db';
+  if (/redis|cache|ttl|lru|lfu/.test(l))                        return 'cache';
+  if (/queue|kafka|rabbit|broker|topic/.test(l))                 return 'queue';
+  if (/gateway|gw\b|waf|auth\b/.test(l))                        return 'gateway';
+  if (/cdn|cloud|edge\b|region/.test(l))                        return 'cloud';
+  if (/load.?bal|nlb|alb/.test(l))                              return 'lb';
+  if (/monitor|metric|alert|trace/.test(l))                     return 'monitor';
 
   return 'box';
 }
@@ -221,6 +249,59 @@ function renderIcon(type: string, active: boolean): React.ReactNode {
           <path d="M38 22l-6 3v-6l6 3z" fill="white" opacity={op}/>
           <circle cx="22" cy="22" r="9" stroke="white" strokeWidth="3.5" fill="none" opacity={op}/>
           <circle cx="22" cy="22" r="4" fill="white" opacity={op}/>
+        </svg>
+      );
+    // Resource / CPU / Memory / Bandwidth (chip/gauge icon)
+    case 'resource':
+      return (
+        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" style={{display:'block'}}>
+          <rect x="10" y="10" width="24" height="24" rx="4" stroke="white" strokeWidth="3" fill="none" opacity={op}/>
+          <rect x="15" y="15" width="14" height="14" rx="2" fill="white" opacity={op * 0.9}/>
+          <line x1="16" y1="6"  x2="16" y2="10" stroke="white" strokeWidth="3" strokeLinecap="round" opacity={op}/>
+          <line x1="22" y1="6"  x2="22" y2="10" stroke="white" strokeWidth="3" strokeLinecap="round" opacity={op}/>
+          <line x1="28" y1="6"  x2="28" y2="10" stroke="white" strokeWidth="3" strokeLinecap="round" opacity={op}/>
+          <line x1="16" y1="34" x2="16" y2="38" stroke="white" strokeWidth="3" strokeLinecap="round" opacity={op}/>
+          <line x1="22" y1="34" x2="22" y2="38" stroke="white" strokeWidth="3" strokeLinecap="round" opacity={op}/>
+          <line x1="28" y1="34" x2="28" y2="38" stroke="white" strokeWidth="3" strokeLinecap="round" opacity={op}/>
+          <line x1="6"  y1="16" x2="10" y2="16" stroke="white" strokeWidth="3" strokeLinecap="round" opacity={op}/>
+          <line x1="6"  y1="22" x2="10" y2="22" stroke="white" strokeWidth="3" strokeLinecap="round" opacity={op}/>
+          <line x1="6"  y1="28" x2="10" y2="28" stroke="white" strokeWidth="3" strokeLinecap="round" opacity={op}/>
+          <line x1="34" y1="16" x2="38" y2="16" stroke="white" strokeWidth="3" strokeLinecap="round" opacity={op}/>
+          <line x1="34" y1="22" x2="38" y2="22" stroke="white" strokeWidth="3" strokeLinecap="round" opacity={op}/>
+          <line x1="34" y1="28" x2="38" y2="28" stroke="white" strokeWidth="3" strokeLinecap="round" opacity={op}/>
+        </svg>
+      );
+    // Architecture concept (blueprint/diagram icon)
+    case 'arch':
+      return (
+        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" style={{display:'block'}}>
+          <rect x="4" y="4" width="36" height="36" rx="4" stroke="white" strokeWidth="2.5" fill="none" opacity={op * 0.7}/>
+          <line x1="4"  y1="16" x2="40" y2="16" stroke="white" strokeWidth="1.5" opacity={op * 0.5}/>
+          <line x1="16" y1="4"  x2="16" y2="40" stroke="white" strokeWidth="1.5" opacity={op * 0.5}/>
+          <circle cx="16" cy="16" r="4" fill="white" opacity={op}/>
+          <circle cx="30" cy="30" r="4" fill="white" opacity={op}/>
+          <line x1="16" y1="16" x2="30" y2="30" stroke="white" strokeWidth="2.5" strokeLinecap="round" opacity={op * 0.9}/>
+        </svg>
+      );
+    // Calculation / estimation (calculator/formula icon)
+    case 'calc':
+      return (
+        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" style={{display:'block'}}>
+          <rect x="6" y="6" width="32" height="32" rx="5" fill="white" opacity={op * 0.9}/>
+          <rect x="10" y="10" width="10" height="6"  rx="1.5" fill="rgba(79,70,229,0.5)"/>
+          <rect x="24" y="10" width="10" height="6"  rx="1.5" fill="rgba(79,70,229,0.5)"/>
+          <rect x="10" y="20" width="10" height="6"  rx="1.5" fill="rgba(79,70,229,0.4)"/>
+          <rect x="24" y="20" width="10" height="6"  rx="1.5" fill="rgba(79,70,229,0.4)"/>
+          <rect x="10" y="30" width="10" height="6"  rx="1.5" fill="rgba(79,70,229,0.3)"/>
+          <rect x="24" y="30" width="10" height="6"  rx="1.5" fill="rgba(79,70,229,0.3)"/>
+        </svg>
+      );
+    // Protocol (REST / gRPC / WS — arrows icon)
+    case 'protocol':
+      return (
+        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" style={{display:'block'}}>
+          <path d="M6 14h26l-6-6M6 14l6 6" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={op}/>
+          <path d="M38 30H12l6-6M38 30l-6 6" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={op * 0.8}/>
         </svg>
       );
     case 'box':
