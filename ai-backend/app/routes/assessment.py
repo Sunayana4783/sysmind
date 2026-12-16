@@ -33,8 +33,24 @@ def _oid(val):
 
 
 async def _get_active_assessment(user_id: str) -> dict | None:
+    """Return the active assessment generated during the current Mon-Fri week."""
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+    IST = ZoneInfo("Asia/Kolkata")
+    now = datetime.now(IST)
+    monday = now - timedelta(days=now.weekday())
+    monday_start = monday.replace(hour=0, minute=0, second=0, microsecond=0)
+    # Include through Sunday so weekend submissions still work
+    sunday_end = monday_start + timedelta(days=6, hours=23, minutes=59, seconds=59)
+    monday_utc = monday_start.astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
+    sunday_utc  = sunday_end.astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
+
     return await col_assessments().find_one(
-        {"userId": user_id, "status": "active"},
+        {
+            "userId": user_id,
+            "status": "active",
+            "generatedAt": {"$gte": monday_utc, "$lte": sunday_utc},
+        },
         sort=[("generatedAt", -1)],
     )
 
@@ -84,6 +100,9 @@ async def generate_quiz(
 # ── GET /current ───────────────────────────────────────────────────────────────
 @router.get("/current", response_model=QuizResponse)
 async def get_current_quiz(user_id: str = Depends(get_current_user)):
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+
     assessment = await _get_active_assessment(user_id)
     if not assessment:
         raise HTTPException(
@@ -92,6 +111,16 @@ async def get_current_quiz(user_id: str = Depends(get_current_user)):
         )
 
     assessment_id = str(assessment["_id"])
+
+    # Always compute the CURRENT week range fresh — never use the stored dates.
+    # Stored dates reflect when the quiz was generated, which may differ from today.
+    IST = ZoneInfo("Asia/Kolkata")
+    now = datetime.now(IST)
+    monday = now - timedelta(days=now.weekday())
+    monday_start = monday.replace(hour=0, minute=0, second=0, microsecond=0)
+    friday_end = monday_start + timedelta(days=4)
+    current_week_start = monday_start.strftime("%Y-%m-%d")
+    current_week_end   = friday_end.strftime("%Y-%m-%d")
 
     # Check if already submitted
     attempt = await col_attempts().find_one({"assessmentId": assessment_id, "userId": user_id})
@@ -118,8 +147,8 @@ async def get_current_quiz(user_id: str = Depends(get_current_user)):
 
     return QuizResponse(
         assessment_id=assessment_id,
-        week_start=assessment["weekStart"].strftime("%Y-%m-%d") if assessment.get("weekStart") else "",
-        week_end=assessment["weekEnd"].strftime("%Y-%m-%d") if assessment.get("weekEnd") else "",
+        week_start=current_week_start,
+        week_end=current_week_end,
         topics_covered=assessment.get("topicTitles", []),
         questions=questions_public,
         already_submitted=already_submitted,
