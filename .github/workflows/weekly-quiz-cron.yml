@@ -1,0 +1,44 @@
+name: Weekly Quiz Generation
+
+# Runs every Saturday at 06:35 UTC = 12:05 AM IST (UTC+5:30)
+on:
+  schedule:
+    - cron: '35 6 * * 6'
+  # Allow manual trigger from GitHub Actions UI for testing
+  workflow_dispatch:
+
+jobs:
+  trigger-weekly-quiz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Wake up Render backend
+        run: |
+          echo "Pinging AI backend to wake it up..."
+          curl -s --max-time 60 https://sysmind-ai-backend-ls9f.onrender.com/ping || true
+          echo "Waiting 30s for server to fully start..."
+          sleep 30
+
+      - name: Trigger weekly quiz generation
+        run: |
+          echo "Triggering weekly quiz cron..."
+          RESPONSE=$(curl -s -w "\nHTTP_STATUS:%{http_code}" \
+            -X POST \
+            -H "X-Cron-Secret: ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json" \
+            --max-time 300 \
+            https://sysmind-ai-backend-ls9f.onrender.com/api/assessment/weekly-cron)
+
+          HTTP_STATUS=$(echo "$RESPONSE" | grep "HTTP_STATUS:" | cut -d: -f2)
+          BODY=$(echo "$RESPONSE" | grep -v "HTTP_STATUS:")
+
+          echo "HTTP Status: $HTTP_STATUS"
+          echo "Response: $BODY"
+
+          if [ "$HTTP_STATUS" != "200" ]; then
+            echo "Error: Expected 200 but got $HTTP_STATUS"
+            exit 1
+          fi
+
+          echo "Weekly quiz generation complete!"

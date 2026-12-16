@@ -10,7 +10,7 @@ POST /api/assessment/admin/trigger   — admin manual trigger (no auth check in 
 from __future__ import annotations
 import asyncio
 from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from bson import ObjectId
 
 from app.auth import get_current_user
@@ -282,4 +282,66 @@ async def admin_trigger(user_id: str = Depends(get_current_user)):
         "assessment_id": final_state["assessment_id"],
         "question_count": len(final_state["valid_questions"][:20]),
         "topics": list({q["topic_title"] for q in final_state["valid_questions"]}),
+    }
+
+
+# ── POST /weekly-cron ──────────────────────────────────────────────────────────
+# Called by GitHub Actions every Saturday 12:05 AM IST.
+# Generates quizzes for ALL users who completed topics Mon-Fri this week.
+# Secured by CRON_SECRET env var — no JWT needed (called by external scheduler).
+@router.post("/weekly-cron")
+async def weekly_cron_trigger(request: Request):
+    import os
+    from app.database import col_completions
+
+    # Verify shared secret
+    secret = request.headers.get("X-Cron-Secret", "")
+    expected = os.getenv("CRON_SECRET", "")
+    if not expected or secret != expected:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+    IST = ZoneInfo("Asia/Kolkata")
+    now = datetime.now(IST)
+    # Friday of this week (quiz covers Mon-Fri)
+    monday = now - timedelta(days=now.weekday())
+    monday_start = monday.replace(hour=0, minute=0, second=0, microsecond=0)
+    friday_end = monday_start + timedelta(days=4, hours=23, minutes=59, seconds=59)
+    monday_utc = monday_start.astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
+    friday_utc = friday_end.astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
+
+    # Find all users who completed anything this week
+    pipeline = [
+        {"$match": {"completedAt": {"$gte": monday_utc, "$lte": friday_utc}}},
+        {"$group": {"_id": "$userId"}},
+    ]
+    cursor = col_completions().aggregate(pipeline)
+    user_docs = await cursor.to_list(length=1000)
+    user_ids = [str(d["_id"]) for d in user_docs]
+
+    results = {"success": [], "failed": [], "skipped": []}
+    for uid in user_ids:
+        try:
+            # Skip if quiz already generated this week
+            existing = await _get_active_assessment(uid)
+            if existing:
+                results["skipped"].append(uid)
+                continue
+            final_state = await run_assessment(uid)
+            if final_state["status"] == "done":
+                results["success"].append(uid)
+            else:
+                results["failed"].append({"uid": uid, "reason": final_state.get("error")})
+        except Exception as e:
+            results["failed"].append({"uid": uid, "reason": str(e)})
+
+    return {
+        "message": "Weekly cron complete",
+        "week": f"{monday_start.strftime('%Y-%m-%d')} to {friday_end.strftime('%Y-%m-%d')}",
+        "users_found": len(user_ids),
+        "success": len(results["success"]),
+        "skipped": len(results["skipped"]),
+        "failed": len(results["failed"]),
+        "failed_details": results["failed"],
     }
