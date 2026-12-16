@@ -243,4 +243,37 @@ router.get('/stats', async (req, res) => {
   }
 });
 
+// ── DELETE /api/admin/quiz-reset/:userId ──────────────────────────────────────
+// Deletes all active assessment documents for a user so they can regenerate.
+// Uses raw mongoose connection to access the AI backend's collections.
+router.delete('/quiz-reset/:userId', async (req, res) => {
+  try {
+    const db = mongoose.connection.db;
+    const userId = req.params.userId;
+
+    // Delete from assessments collection (used by Python AI backend)
+    const aResult = await db.collection('assessments').deleteMany({
+      userId: userId,
+      status: 'active',
+    });
+    // Also try with ObjectId in case stored differently
+    let aResult2 = { deletedCount: 0 };
+    try {
+      aResult2 = await db.collection('assessments').deleteMany({
+        userId: new mongoose.Types.ObjectId(userId),
+        status: 'active',
+      });
+    } catch (_) {}
+
+    const total = aResult.deletedCount + aResult2.deletedCount;
+    res.json({
+      message: `Deleted ${total} active assessment(s) for user ${userId}. They can now regenerate.`,
+      deleted: total,
+    });
+  } catch (err) {
+    console.error('quiz-reset error:', err);
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
 module.exports = router;
