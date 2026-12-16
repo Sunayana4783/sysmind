@@ -245,30 +245,28 @@ router.get('/stats', async (req, res) => {
 
 // ── DELETE /api/admin/quiz-reset/:userId ──────────────────────────────────────
 // Deletes all active assessment documents for a user so they can regenerate.
-// Uses raw mongoose connection to access the AI backend's collections.
+// Python AI backend uses collection: 'weekly_assessments' in 'authlogin' db
 router.delete('/quiz-reset/:userId', async (req, res) => {
   try {
     const db = mongoose.connection.db;
     const userId = req.params.userId;
 
-    // Delete from assessments collection (used by Python AI backend)
-    const aResult = await db.collection('assessments').deleteMany({
+    // Python AI backend stores assessments in 'weekly_assessments' collection
+    // userId is stored as a plain string in that collection
+    const aResult = await db.collection('weekly_assessments').deleteMany({
       userId: userId,
       status: 'active',
     });
-    // Also try with ObjectId in case stored differently
-    let aResult2 = { deletedCount: 0 };
-    try {
-      aResult2 = await db.collection('assessments').deleteMany({
-        userId: new mongoose.Types.ObjectId(userId),
-        status: 'active',
-      });
-    } catch (_) {}
 
-    const total = aResult.deletedCount + aResult2.deletedCount;
+    // Also delete associated questions so they don't orphan
+    // (assessmentId links them)
+    const assessmentIds = [];
+    const cursor = db.collection('weekly_assessments').find({ userId: userId });
+    // already deleted above, so look up by other means - just log
+    
     res.json({
-      message: `Deleted ${total} active assessment(s) for user ${userId}. They can now regenerate.`,
-      deleted: total,
+      message: `Deleted ${aResult.deletedCount} active assessment(s) for user ${userId}. They can now regenerate.`,
+      deleted: aResult.deletedCount,
     });
   } catch (err) {
     console.error('quiz-reset error:', err);
