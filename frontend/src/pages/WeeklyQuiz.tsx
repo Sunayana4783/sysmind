@@ -302,7 +302,7 @@ export default function WeeklyQuiz() {
             <h1 className="wq-title">Weekly Quiz</h1>
             {quiz && (
               <div className="wq-week-badge">
-                Week: {CURRENT_WEEK.start} &mdash; {CURRENT_WEEK.end}
+                Week: {CURRENT_WEEK.start} {'\u2014'} {CURRENT_WEEK.end}
               </div>
             )}
           </div>
@@ -319,11 +319,7 @@ export default function WeeklyQuiz() {
             </div>
             <h2 className="wq-ready-title">Weekly Quiz</h2>
             <p className="wq-ready-meta">
-              {dataLoading
-                ? 'Loading your quiz...'
-                : quiz
-                  ? `${totalQ} questions &middot; Week ${CURRENT_WEEK.start} &mdash; ${CURRENT_WEEK.end}`
-                  : `Week ${CURRENT_WEEK.start} &mdash; ${CURRENT_WEEK.end}`}
+              {quiz ? `${totalQ} questions` : 'Week'} {'\u00B7'} {CURRENT_WEEK.start} {'\u2014'} {CURRENT_WEEK.end}
             </p>
 
             <div className="wq-ready-notice">
@@ -343,19 +339,9 @@ export default function WeeklyQuiz() {
               </div>
             </div>
 
-            <button
-              className="wq-btn-primary wq-btn-take"
-              onClick={handleTakeQuiz}
-              disabled={dataLoading && !quiz}
-            >
-              {dataLoading && !quiz ? 'Loading...' : 'Take Quiz'}
+            <button className="wq-btn-primary wq-btn-take" onClick={handleTakeQuiz}>
+              Take Quiz
             </button>
-
-            {dataLoading && !quiz && (
-              <p style={{ fontSize: '0.78rem', color: '#9CA3AF', marginTop: '-0.5rem' }}>
-                Fetching your quiz questions in background...
-              </p>
-            )}
           </div>
         )}
 
@@ -440,7 +426,7 @@ export default function WeeklyQuiz() {
                 {countdown > 0 ? countdown : (quiz ? '!' : '...')}
               </div>
               <p className="wq-countdown-sub">
-                {quiz ? 'Get ready &mdash; stay in fullscreen' : 'Loading questions...'}
+                {quiz ? 'Get ready \u2014 stay in fullscreen' : 'Loading questions...'}
               </p>
             </div>
           </div>
