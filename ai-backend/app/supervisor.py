@@ -24,6 +24,8 @@ from app.database import col_assessments, col_questions
 
 MAX_RETRIES = 3
 TARGET_QUESTIONS = 20
+# Generate extra questions as buffer so validation rejects don't drop below 20
+GENERATE_COUNT = 23  # generate 23, validate, keep best 20
 
 
 # ── State ──────────────────────────────────────────────────────────────────────
@@ -58,12 +60,18 @@ async def node_fetch_history(state: QuizState) -> QuizState:
 
 
 async def node_generate(state: QuizState) -> QuizState:
-    needed = TARGET_QUESTIONS - len(state.get("valid_questions", []))
+    # First pass: generate extra buffer (GENERATE_COUNT) so validator rejects don't drop below TARGET
+    # Retry passes: generate only what's still needed
+    already_valid = len(state.get("valid_questions", []))
+    is_first_pass = state.get("retry_count", 0) == 0 and already_valid == 0
+    needed = GENERATE_COUNT if is_first_pass else (TARGET_QUESTIONS - already_valid)
+    needed = max(needed, 1)
+
     result = await agent2_generator.run(state["topics"], total_questions=needed)
     if result["error"]:
         return {**state, "error": result["error"], "status": "failed"}
     # Renumber questions so they continue from where valid ones left off
-    offset = len(state.get("valid_questions", []))
+    offset = already_valid
     for i, q in enumerate(result["questions"]):
         q["question_number"] = offset + i + 1
     return {**state,
@@ -145,12 +153,9 @@ def route_after_validate(state: QuizState) -> str:
     retry = state.get("retry_count", 0)
     if valid_count >= TARGET_QUESTIONS:
         return "save"
-    # Accept 18+ questions without retrying — avoids long generation loops
-    if valid_count >= TARGET_QUESTIONS - 2:
-        return "save"
     if retry >= MAX_RETRIES:
-        # Accept what we have if at least 10 questions
-        if valid_count >= 10:
+        # Accept what we have if at least 15 questions
+        if valid_count >= 15:
             return "save"
         return "end_error"
     return "regenerate"
