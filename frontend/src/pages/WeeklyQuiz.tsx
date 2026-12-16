@@ -296,15 +296,10 @@ export default function WeeklyQuiz() {
       <LearningNav />
       <div className="wq-page">
 
-        {/* Header - shown on ready/no_quiz/error only */}
-        {(phase === 'ready' || phase === 'no_quiz' || phase === 'error' || phase === 'submitted') && (
+        {/* Header - only shown on submitted/error which don't have their own card title */}
+        {(phase === 'error' || phase === 'submitted') && (
           <div className="wq-header">
             <h1 className="wq-title">Weekly Quiz</h1>
-            {quiz && (
-              <div className="wq-week-badge">
-                Week: {CURRENT_WEEK.start} {'\u2014'} {CURRENT_WEEK.end}
-              </div>
-            )}
           </div>
         )}
 
@@ -351,23 +346,41 @@ export default function WeeklyQuiz() {
           </div>
         )}
 
-        {/* NO QUIZ */}
+        {/* NO QUIZ — same card style as ready screen */}
         {phase === 'no_quiz' && (
-          <div className="wq-empty-card">
-            <div className="wq-empty-icon">
-              <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
-                <circle cx="28" cy="28" r="28" fill="#EEE9FF"/>
-                <path d="M20 28h16M28 20v16" stroke="#7C5CFC" strokeWidth="2.5" strokeLinecap="round"/>
+          <div className="wq-ready-card">
+            <div className="wq-ready-icon">
+              <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+                <circle cx="32" cy="32" r="32" fill="#EEE9FF"/>
+                <path d="M24 32h16M32 24v16" stroke="#7C5CFC" strokeWidth="3" strokeLinecap="round"/>
               </svg>
             </div>
-            <h2 className="wq-empty-title">No Quiz This Week Yet</h2>
-            <p className="wq-empty-desc">
-              Complete topics Monday&ndash;Friday and generate your personalised quiz.
+            <h2 className="wq-ready-title">Weekly Quiz</h2>
+            <p className="wq-ready-meta">
+              Week {CURRENT_WEEK.start} {'\u2014'} {CURRENT_WEEK.end}
             </p>
-            <button className="wq-btn-primary" onClick={handleGenerate}>
-              Generate My Weekly Quiz
+
+            <div className="wq-ready-notice">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="wq-notice-icon">
+                <circle cx="12" cy="12" r="10" stroke="#D97706" strokeWidth="2"/>
+                <path d="M12 7v5" stroke="#D97706" strokeWidth="2" strokeLinecap="round"/>
+                <circle cx="12" cy="16" r="1.2" fill="#D97706"/>
+              </svg>
+              <div>
+                <p className="wq-notice-heading">Before you begin</p>
+                <ul className="wq-notice-list">
+                  <li>Complete topics Monday{'\u2013'}Friday to generate your quiz.</li>
+                  <li>Questions are based only on what you have studied this week.</li>
+                  <li>The quiz will open in <strong>fullscreen mode</strong>.</li>
+                  <li>Use of AI assistance is <strong>not encouraged</strong>.</li>
+                </ul>
+              </div>
+            </div>
+
+            <button className="wq-btn-primary wq-btn-take" onClick={handleGenerate}>
+              Generate My Quiz
             </button>
-            {errorMsg && <p className="wq-error">{errorMsg}</p>}
+            {errorMsg && <p className="wq-error" style={{marginTop:'0.5rem'}}>{errorMsg}</p>}
           </div>
         )}
 
