@@ -342,6 +342,12 @@ export default function WeeklyQuiz() {
             <button className="wq-btn-primary wq-btn-take" onClick={handleTakeQuiz}>
               Take Quiz
             </button>
+            {quiz && (
+              <button className="wq-btn-outline" style={{fontSize:'0.78rem', padding:'0.3rem 1rem'}}
+                onClick={handleGenerate}>
+                Regenerate Quiz
+              </button>
+            )}
           </div>
         )}
 
