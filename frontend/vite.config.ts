@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+// cache-bust: 20261019
 
 export default defineConfig({
   plugins: [react()],
