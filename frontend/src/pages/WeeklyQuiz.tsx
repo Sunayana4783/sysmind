@@ -6,7 +6,7 @@ import { aiApi } from '../services/api';
 import '../styles/learning-theme.css';
 import './WeeklyQuiz.css';
 
-// â”€â”€ Keep AI backend warm â€” ping every 8 min from quiz page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Keep AI backend warm — ping every 8 min from quiz page
 const AI_BASE = import.meta.env.VITE_AI_API_URL || 'http://localhost:8000';
 const pingBackend = () => fetch(`${AI_BASE}/ping`).catch(() => {});
 setInterval(pingBackend, 8 * 60 * 1000);
@@ -29,7 +29,7 @@ interface QuizData {
   already_submitted: boolean;
 }
 
-// 'countdown' phase added between ready and active quiz
+// 'countdown' phase sits between ready and active quiz
 type Phase = 'loading' | 'no_quiz' | 'ready' | 'countdown' | 'quiz' | 'submitting' | 'submitted' | 'error';
 
 const DIFF_COLOR: Record<string, string> = {
@@ -40,25 +40,23 @@ export default function WeeklyQuiz() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [phase, setPhase]         = useState<Phase>('loading');
-  const [quiz, setQuiz]           = useState<QuizData | null>(null);
-  const [answers, setAnswers]     = useState<Record<number, string>>({});
-  const [current, setCurrent]     = useState(0);
+  const [phase, setPhase]           = useState<Phase>('loading');
+  const [quiz, setQuiz]             = useState<QuizData | null>(null);
+  const [answers, setAnswers]       = useState<Record<number, string>>({});
+  const [current, setCurrent]       = useState(0);
   const [generating, setGenerating] = useState(false);
-  const [errorMsg, setErrorMsg]   = useState('');
-  const [resultId, setResultId]   = useState('');
+  const [errorMsg, setErrorMsg]     = useState('');
+  const [resultId, setResultId]     = useState('');
+  const [countdown, setCountdown]   = useState(5);
 
-  // â”€â”€ Countdown state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  const [countdown, setCountdown] = useState(5);
-
-  // â”€â”€ Fullscreen + flag state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Fullscreen + flag state
   const [isFullscreen, setIsFullscreen]   = useState(false);
   const [showFlagPopup, setShowFlagPopup] = useState(false);
   const [flagCount, setFlagCount]         = useState(0);
   const [flagged, setFlagged]             = useState(false);
   const quizContainerRef = useRef<HTMLDivElement>(null);
 
-  // Enter fullscreen â€” always called from a user gesture
+  // Enter fullscreen — always called directly from a user gesture
   const enterFullscreen = async () => {
     try {
       const el = document.documentElement;
@@ -78,15 +76,11 @@ export default function WeeklyQuiz() {
     setIsFullscreen(false);
   };
 
-  // Detect fullscreen exit (ESC key or browser button) â€” only during active quiz
+  // Detect fullscreen exit (ESC / browser button) — only during active quiz
   useEffect(() => {
     if (phase !== 'quiz') return;
-
     const onFsChange = () => {
-      const inFs = !!(
-        document.fullscreenElement ||
-        (document as any).webkitFullscreenElement
-      );
+      const inFs = !!(document.fullscreenElement || (document as any).webkitFullscreenElement);
       if (!inFs && isFullscreen) {
         setIsFullscreen(false);
         setShowFlagPopup(true);
@@ -94,7 +88,6 @@ export default function WeeklyQuiz() {
         setFlagged(true);
       }
     };
-
     document.addEventListener('fullscreenchange', onFsChange);
     document.addEventListener('webkitfullscreenchange', onFsChange);
     return () => {
@@ -103,7 +96,7 @@ export default function WeeklyQuiz() {
     };
   }, [phase, isFullscreen]);
 
-  // Block visibility change (tab switch) â€” only during active quiz
+  // Block tab-switch — only during active quiz
   useEffect(() => {
     if (phase !== 'quiz') return;
     const onVisibility = () => {
@@ -117,18 +110,15 @@ export default function WeeklyQuiz() {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [phase]);
 
-  // â”€â”€ Countdown ticker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Countdown ticker
   useEffect(() => {
     if (phase !== 'countdown') return;
-    if (countdown <= 0) {
-      setPhase('quiz');
-      return;
-    }
+    if (countdown <= 0) { setPhase('quiz'); return; }
     const t = setTimeout(() => setCountdown(c => c - 1), 1000);
     return () => clearTimeout(t);
   }, [phase, countdown]);
 
-  // â”€â”€ Quiz data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Quiz data fetch
   const [retryCount, setRetryCount] = useState(0);
   const [waking, setWaking]         = useState(false);
 
@@ -139,7 +129,6 @@ export default function WeeklyQuiz() {
       setWaking(false);
       setRetryCount(0);
       setQuiz(data);
-      // If already submitted go straight to submitted; otherwise show 'ready' screen
       setPhase(data.already_submitted ? 'submitted' : 'ready');
     } catch (err: any) {
       const isNetwork = err?.message?.toLowerCase().includes('network') ||
@@ -188,7 +177,7 @@ export default function WeeklyQuiz() {
     setGenerating(false);
   };
 
-  // "Take Quiz" clicked â€” request fullscreen HERE (user gesture) then start countdown
+  // "Take Quiz" clicked — request fullscreen HERE (user gesture) then start countdown
   const handleTakeQuiz = async () => {
     await enterFullscreen();
     setCountdown(5);
@@ -222,13 +211,12 @@ export default function WeeklyQuiz() {
     }
   };
 
-  // Return to fullscreen from flag popup
   const handleReturnToQuiz = async () => {
     setShowFlagPopup(false);
     await enterFullscreen();
   };
 
-  // â”€â”€ Derived values â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Derived values
   const totalQ = quiz?.questions.length ?? 0;
   const answeredExisting = quiz
     ? quiz.questions.filter(q => !!answers[q.question_number]).length
@@ -240,7 +228,7 @@ export default function WeeklyQuiz() {
   return (
     <div className="learn-root" ref={quizContainerRef}>
 
-      {/* â”€â”€ FLAG POPUP OVERLAY â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* FLAG POPUP OVERLAY */}
       {showFlagPopup && (
         <div className="wq-flag-overlay">
           <div className="wq-flag-modal">
@@ -274,41 +262,35 @@ export default function WeeklyQuiz() {
         </div>
       )}
 
-      {/* â”€â”€ FULLSCREEN BAR (shows when not in fullscreen during quiz) â”€â”€â”€â”€â”€â”€ */}
+      {/* FULLSCREEN BAR */}
       {phase === 'quiz' && !isFullscreen && !showFlagPopup && (
         <div className="wq-fs-bar">
           <span>Quiz requires fullscreen mode</span>
-          <button className="wq-fs-btn" onClick={enterFullscreen}>
-            Enter Fullscreen
-          </button>
+          <button className="wq-fs-btn" onClick={enterFullscreen}>Enter Fullscreen</button>
         </div>
       )}
 
-      {/* â”€â”€ FLAG BADGE (top right during quiz) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* FLAG BADGE */}
       {phase === 'quiz' && flagged && (
-        <div className="wq-flag-badge">
-          Flagged ({flagCount})
-        </div>
+        <div className="wq-flag-badge">Flagged ({flagCount})</div>
       )}
 
       <LearningNav />
       <div className="wq-page">
 
-        {/* â”€â”€ Header â€” only shown outside active quiz / countdown â”€â”€ */}
+        {/* Header — only outside active quiz / countdown */}
         {phase !== 'quiz' && phase !== 'countdown' && (
           <div className="wq-header">
-            <div>
-              <h1 className="wq-title">Weekly Quiz</h1>
-            </div>
+            <h1 className="wq-title">Weekly Quiz</h1>
             {quiz && (
               <div className="wq-week-badge">
-                Week: {quiz.week_start} â€” {quiz.week_end}
+                Week: {quiz.week_start} &mdash; {quiz.week_end}
               </div>
             )}
           </div>
         )}
 
-        {/* â”€â”€ LOADING / WAKING â”€â”€ */}
+        {/* LOADING / WAKING */}
         {phase === 'loading' && (
           <div className="wq-center">
             <div className="wq-spinner" />
@@ -320,9 +302,7 @@ export default function WeeklyQuiz() {
                 <p className="wq-hint" style={{ fontSize: '0.82rem', marginTop: '-0.5rem' }}>
                   This takes up to 60 seconds on first load. Please wait.
                 </p>
-                <div className="wq-wake-dots">
-                  <span /><span /><span />
-                </div>
+                <div className="wq-wake-dots"><span /><span /><span /></div>
               </>
             ) : (
               <p className="wq-hint">Loading your quiz...</p>
@@ -330,7 +310,7 @@ export default function WeeklyQuiz() {
           </div>
         )}
 
-        {/* â”€â”€ NO QUIZ â”€â”€ */}
+        {/* NO QUIZ */}
         {phase === 'no_quiz' && (
           <div className="wq-empty-card">
             <div className="wq-empty-icon">
@@ -341,29 +321,25 @@ export default function WeeklyQuiz() {
             </div>
             <h2 className="wq-empty-title">No Quiz This Week Yet</h2>
             <p className="wq-empty-desc">
-              Complete topics Mondayâ€“Friday and generate your personalised 20-question quiz.
+              Complete topics Monday&ndash;Friday and generate your personalised 20-question quiz.
               The quiz is created by AI based only on what you have studied.
             </p>
-            <button
-              className="wq-btn-primary"
-              onClick={handleGenerate}
-              disabled={generating}
-            >
-              {generating ? (
-                <><span className="wq-btn-spinner" /> Generating with AI...</>
-              ) : 'Generate My Weekly Quiz'}
+            <button className="wq-btn-primary" onClick={handleGenerate} disabled={generating}>
+              {generating
+                ? <><span className="wq-btn-spinner" /> Generating with AI...</>
+                : 'Generate My Weekly Quiz'}
             </button>
             {generating && (
               <p className="wq-gen-note">
                 AI is generating 20 personalised questions from your completed topics.<br/>
-                This takes about 30â€“60 seconds. Please wait...
+                This takes about 30&ndash;60 seconds. Please wait...
               </p>
             )}
             {errorMsg && <p className="wq-error">{errorMsg}</p>}
           </div>
         )}
 
-        {/* â”€â”€ ERROR â”€â”€ */}
+        {/* ERROR */}
         {phase === 'error' && (
           <div className="wq-empty-card">
             <h2 className="wq-empty-title" style={{ color: '#ef4444' }}>Something went wrong</h2>
@@ -372,7 +348,7 @@ export default function WeeklyQuiz() {
           </div>
         )}
 
-        {/* â”€â”€ ALREADY SUBMITTED â”€â”€ */}
+        {/* ALREADY SUBMITTED */}
         {phase === 'submitted' && (
           <div className="wq-empty-card">
             <div className="wq-check-icon">
@@ -382,7 +358,7 @@ export default function WeeklyQuiz() {
               </svg>
             </div>
             <h2 className="wq-empty-title">Quiz Submitted!</h2>
-            <p className="wq-empty-desc">You have already submitted this week's quiz.</p>
+            <p className="wq-empty-desc">You have already submitted this week&apos;s quiz.</p>
             <div className="wq-btn-row">
               {resultId && (
                 <button className="wq-btn-primary"
@@ -390,15 +366,14 @@ export default function WeeklyQuiz() {
                   View My Results
                 </button>
               )}
-              <button className="wq-btn-outline"
-                onClick={() => navigate('/dashboard')}>
+              <button className="wq-btn-outline" onClick={() => navigate('/dashboard')}>
                 Back to Dashboard
               </button>
             </div>
           </div>
         )}
 
-        {/* â”€â”€ SUBMITTING â”€â”€ */}
+        {/* SUBMITTING */}
         {phase === 'submitting' && (
           <div className="wq-center">
             <div className="wq-spinner" />
@@ -406,7 +381,7 @@ export default function WeeklyQuiz() {
           </div>
         )}
 
-        {/* â”€â”€ READY SCREEN (quiz loaded, not started yet) â”€â”€ */}
+        {/* READY SCREEN */}
         {phase === 'ready' && quiz && (
           <div className="wq-ready-card">
             <div className="wq-ready-icon">
@@ -416,7 +391,9 @@ export default function WeeklyQuiz() {
               </svg>
             </div>
             <h2 className="wq-ready-title">Weekly Quiz</h2>
-            <p className="wq-ready-meta">{totalQ} questions Â· Week {quiz.week_start} â€” {quiz.week_end}</p>
+            <p className="wq-ready-meta">
+              {totalQ} questions &middot; Week {quiz.week_start} &mdash; {quiz.week_end}
+            </p>
 
             <div className="wq-ready-notice">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="wq-notice-icon">
@@ -441,7 +418,7 @@ export default function WeeklyQuiz() {
           </div>
         )}
 
-        {/* â”€â”€ COUNTDOWN SCREEN â”€â”€ */}
+        {/* COUNTDOWN SCREEN */}
         {phase === 'countdown' && (
           <div className="wq-countdown-overlay">
             <div className="wq-countdown-card">
@@ -449,18 +426,17 @@ export default function WeeklyQuiz() {
               <div className="wq-countdown-number" key={countdown}>
                 {countdown}
               </div>
-              <p className="wq-countdown-sub">Get ready â€” stay in fullscreen</p>
+              <p className="wq-countdown-sub">Get ready &mdash; stay in fullscreen</p>
             </div>
           </div>
         )}
 
-        {/* â”€â”€ ACTIVE QUIZ â”€â”€ */}
+        {/* ACTIVE QUIZ */}
         {phase === 'quiz' && quiz && q && (
           <div className="wq-quiz-layout">
 
-            {/* Left â€” question card */}
+            {/* Left — question card */}
             <div className="wq-main">
-              {/* Progress bar */}
               <div className="wq-progress-bar">
                 <div className="wq-progress-track">
                   <div className="wq-progress-fill" style={{ width: `${progress}%` }} />
@@ -468,7 +444,6 @@ export default function WeeklyQuiz() {
                 <span className="wq-progress-label">{answeredExisting}/{totalQ} answered</span>
               </div>
 
-              {/* Question card */}
               <div className="wq-question-card">
                 <div className="wq-question-meta">
                   <span className="wq-q-num">Q{q.question_number}</span>
@@ -498,7 +473,6 @@ export default function WeeklyQuiz() {
                   })}
                 </div>
 
-                {/* Nav buttons */}
                 <div className="wq-nav-btns">
                   <button className="wq-btn-outline"
                     disabled={current === 0}
@@ -511,11 +485,7 @@ export default function WeeklyQuiz() {
                       Next Question
                     </button>
                   ) : (
-                    <button
-                      className="wq-btn-submit"
-                      onClick={handleSubmit}
-                      disabled={!allAnswered}
-                    >
+                    <button className="wq-btn-submit" onClick={handleSubmit} disabled={!allAnswered}>
                       Submit Quiz ({answeredExisting}/{totalQ})
                     </button>
                   )}
@@ -523,7 +493,7 @@ export default function WeeklyQuiz() {
               </div>
             </div>
 
-            {/* Right â€” question map */}
+            {/* Right — question map */}
             <div className="wq-sidebar">
               <div className="wq-sidebar-card">
                 <h3 className="wq-sidebar-title">Questions</h3>
