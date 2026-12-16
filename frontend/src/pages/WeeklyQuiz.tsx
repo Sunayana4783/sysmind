@@ -1,3 +1,4 @@
+// build: 20261216-1811
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -6,7 +7,7 @@ import { aiApi } from '../services/api';
 import '../styles/learning-theme.css';
 import './WeeklyQuiz.css';
 
-// Compute current Mon–Fri week range on the client — never rely on stored backend dates
+// Compute current Monâ€“Fri week range on the client â€” never rely on stored backend dates
 function getCurrentWeekRange(): { start: string; end: string } {
   const now = new Date();
   const day = now.getDay(); // 0=Sun, 1=Mon ... 6=Sat
@@ -70,7 +71,7 @@ export default function WeeklyQuiz() {
   const [flagged, setFlagged]             = useState(false);
   const quizContainerRef = useRef<HTMLDivElement>(null);
 
-  // Enter fullscreen — always called directly from a user gesture
+  // Enter fullscreen â€” always called directly from a user gesture
   const enterFullscreen = async () => {
     try {
       const el = document.documentElement;
@@ -90,7 +91,7 @@ export default function WeeklyQuiz() {
     setIsFullscreen(false);
   };
 
-  // Detect fullscreen exit (ESC / browser button) — only during active quiz
+  // Detect fullscreen exit (ESC / browser button) â€” only during active quiz
   useEffect(() => {
     if (phase !== 'quiz') return;
     const onFsChange = () => {
@@ -110,7 +111,7 @@ export default function WeeklyQuiz() {
     };
   }, [phase, isFullscreen]);
 
-  // Block tab-switch — only during active quiz
+  // Block tab-switch â€” only during active quiz
   useEffect(() => {
     if (phase !== 'quiz') return;
     const onVisibility = () => {
@@ -191,7 +192,7 @@ export default function WeeklyQuiz() {
     setGenerating(false);
   };
 
-  // "Take Quiz" clicked — request fullscreen HERE (user gesture) then start countdown
+  // "Take Quiz" clicked â€” request fullscreen HERE (user gesture) then start countdown
   const handleTakeQuiz = async () => {
     await enterFullscreen();
     setCountdown(5);
@@ -292,7 +293,7 @@ export default function WeeklyQuiz() {
       <LearningNav />
       <div className="wq-page">
 
-        {/* Header — only outside active quiz / countdown */}
+        {/* Header â€” only outside active quiz / countdown */}
         {phase !== 'quiz' && phase !== 'countdown' && (
           <div className="wq-header">
             <h1 className="wq-title">Weekly Quiz</h1>
@@ -449,7 +450,7 @@ export default function WeeklyQuiz() {
         {phase === 'quiz' && quiz && q && (
           <div className="wq-quiz-layout">
 
-            {/* Left — question card */}
+            {/* Left â€” question card */}
             <div className="wq-main">
               <div className="wq-progress-bar">
                 <div className="wq-progress-track">
@@ -507,7 +508,7 @@ export default function WeeklyQuiz() {
               </div>
             </div>
 
-            {/* Right — question map */}
+            {/* Right â€” question map */}
             <div className="wq-sidebar">
               <div className="wq-sidebar-card">
                 <h3 className="wq-sidebar-title">Questions</h3>
