@@ -6,7 +6,21 @@ import { aiApi } from '../services/api';
 import '../styles/learning-theme.css';
 import './WeeklyQuiz.css';
 
-// Keep AI backend warm — ping every 8 min from quiz page
+// Compute current Mon–Fri week range on the client — never rely on stored backend dates
+function getCurrentWeekRange(): { start: string; end: string } {
+  const now = new Date();
+  const day = now.getDay(); // 0=Sun, 1=Mon ... 6=Sat
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + diffToMonday);
+  const friday = new Date(monday);
+  friday.setDate(monday.getDate() + 4);
+  const fmt = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return { start: fmt(monday), end: fmt(friday) };
+}
+
+const CURRENT_WEEK = getCurrentWeekRange();
 const AI_BASE = import.meta.env.VITE_AI_API_URL || 'http://localhost:8000';
 const pingBackend = () => fetch(`${AI_BASE}/ping`).catch(() => {});
 setInterval(pingBackend, 8 * 60 * 1000);
@@ -284,7 +298,7 @@ export default function WeeklyQuiz() {
             <h1 className="wq-title">Weekly Quiz</h1>
             {quiz && (
               <div className="wq-week-badge">
-                Week: {quiz.week_start} &mdash; {quiz.week_end}
+                Week: {CURRENT_WEEK.start} &mdash; {CURRENT_WEEK.end}
               </div>
             )}
           </div>
@@ -392,7 +406,7 @@ export default function WeeklyQuiz() {
             </div>
             <h2 className="wq-ready-title">Weekly Quiz</h2>
             <p className="wq-ready-meta">
-              {totalQ} questions &middot; Week {quiz.week_start} &mdash; {quiz.week_end}
+              {totalQ} questions &middot; Week {CURRENT_WEEK.start} &mdash; {CURRENT_WEEK.end}
             </p>
 
             <div className="wq-ready-notice">
