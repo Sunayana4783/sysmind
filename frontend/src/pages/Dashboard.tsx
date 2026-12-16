@@ -249,11 +249,19 @@ const Dashboard = () => {
             </div>
             <div>
               <p className="db-weekly-title">Weekly Quiz</p>
-              <p className="db-weekly-sub">Test your knowledge from this week's completed topics</p>
+              <p className="db-weekly-sub">
+                {(() => {
+                  const day = new Date().getDay();
+                  if (day === 6 || day === 0) return "Quiz is open — take it now!";
+                  const diff = 6 - day;
+                  const sat = new Date(); sat.setDate(sat.getDate() + diff);
+                  return `Opens Saturday ${sat.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`;
+                })()}
+              </p>
             </div>
           </div>
           <button className="db-weekly-btn" onClick={() => navigate('/weekly-quiz')}>
-            Take Quiz
+            {(() => { const d = new Date().getDay(); return (d === 6 || d === 0) ? 'Take Quiz' : 'View'; })()}
           </button>
         </section>
 

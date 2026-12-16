@@ -23,6 +23,27 @@ function getCurrentWeekRange(): { start: string; end: string } {
 
 const CURRENT_WEEK = getCurrentWeekRange();
 
+// Quiz is available Saturday + Sunday only
+// Returns { available: bool, saturdayDate: string }
+function getQuizAvailability(): { available: boolean; saturdayDate: string } {
+  const now = new Date();
+  const day = now.getDay(); // 0=Sun, 1=Mon ... 6=Sat
+  // Find this week's Saturday
+  const diffToSat = day === 6 ? 0 : day === 0 ? -1 : 6 - day;
+  const saturday = new Date(now);
+  saturday.setDate(now.getDate() + diffToSat);
+  const fmt = (d: Date) => d.toLocaleDateString('en-IN', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  });
+  // Available on Saturday (6) and Sunday (0 — to finish started quiz)
+  return {
+    available: day === 6 || day === 0,
+    saturdayDate: fmt(saturday),
+  };
+}
+
+const QUIZ_AVAIL = getQuizAvailability();
+
 // Keep AI backend warm
 const AI_BASE = import.meta.env.VITE_AI_API_URL || 'http://localhost:8000';
 const pingBackend = () => fetch(`${AI_BASE}/ping`).catch(() => {});
@@ -296,6 +317,49 @@ export default function WeeklyQuiz() {
       <LearningNav />
       <div className="wq-page">
 
+        {/* LOCKED — not Saturday/Sunday */}
+        {!QUIZ_AVAIL.available && (
+          <div className="wq-ready-card">
+            <div className="wq-ready-icon">
+              <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+                <circle cx="32" cy="32" r="32" fill="#EEE9FF"/>
+                <rect x="20" y="28" width="24" height="18" rx="3" fill="#7C5CFC" opacity="0.15"/>
+                <rect x="20" y="28" width="24" height="18" rx="3" stroke="#7C5CFC" strokeWidth="2.5" fill="none"/>
+                <path d="M24 28v-6a8 8 0 0116 0v6" stroke="#7C5CFC" strokeWidth="2.5" strokeLinecap="round" fill="none"/>
+                <circle cx="32" cy="37" r="2.5" fill="#7C5CFC"/>
+                <line x1="32" y1="39.5" x2="32" y2="43" stroke="#7C5CFC" strokeWidth="2" strokeLinecap="round"/>
+              </svg>
+            </div>
+            <h2 className="wq-ready-title">Quiz Locked</h2>
+            <p className="wq-ready-meta">Available every Saturday</p>
+
+            <div className="wq-ready-notice" style={{ background: '#EEE9FF', borderColor: '#C4B5FD' }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="wq-notice-icon">
+                <circle cx="12" cy="12" r="10" stroke="#7C5CFC" strokeWidth="2"/>
+                <path d="M12 7v5" stroke="#7C5CFC" strokeWidth="2" strokeLinecap="round"/>
+                <circle cx="12" cy="16" r="1.2" fill="#7C5CFC"/>
+              </svg>
+              <div>
+                <p className="wq-notice-heading" style={{ color: '#4F46E5' }}>Next quiz opens on</p>
+                <p style={{ fontSize: '0.9rem', color: '#4F46E5', fontWeight: 700, margin: '0.25rem 0 0' }}>
+                  {QUIZ_AVAIL.saturdayDate}
+                </p>
+                <p style={{ fontSize: '0.8rem', color: '#6B7280', marginTop: '0.4rem' }}>
+                  Study Mon{'\u2013'}Fri this week to get personalised questions in your quiz.
+                </p>
+              </div>
+            </div>
+
+            <button className="wq-btn-outline" style={{ marginTop: '0.25rem' }}
+              onClick={() => window.history.back()}>
+              Go Back
+            </button>
+          </div>
+        )}
+
+        {/* REST OF QUIZ — only shown on Saturday/Sunday */}
+        {QUIZ_AVAIL.available && (<>
+
         {/* Header - only shown on submitted/error which don't have their own card title */}
         {(phase === 'error' || phase === 'submitted') && (
           <div className="wq-header">
@@ -533,6 +597,7 @@ export default function WeeklyQuiz() {
             </div>
           </div>
         )}
+        </>)}
       </div>
     </div>
   );
