@@ -3,11 +3,14 @@ Agent 1 — Learning History Agent
 Reads from the 'progresses' collection (Mongoose Progress model).
 Fields: userId (ObjectId), topicSlug (str), moduleId (ObjectId), completedAt (Date)
 No LLM used — pure MongoDB queries.
+
+STRICT: only current Mon-Fri completions are used. No fallback to past weeks.
 """
 from __future__ import annotations
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from bson import ObjectId
+from collections import defaultdict
 
 from app.database import get_db
 
@@ -15,7 +18,7 @@ IST = ZoneInfo("Asia/Kolkata")
 
 
 def _get_week_range():
-    """Return (monday_utc, friday_utc, monday_ist, friday_ist) for the current week."""
+    """Return (monday_utc, friday_utc, monday_ist, friday_ist) for the current Mon-Fri week."""
     now = datetime.now(IST)
     monday = now - timedelta(days=now.weekday())
     monday_start = monday.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -25,49 +28,48 @@ def _get_week_range():
     return monday_utc, friday_utc, monday_start, friday_end
 
 
-async def run(user_id: str) -> dict:
-    db = get_db()
-    week_start_utc, week_end_utc, week_start_ist, week_end_ist = _get_week_range()
-
-    # Try both ObjectId and string for userId
-    try:
-        uid = ObjectId(user_id)
-    except Exception:
-        uid = user_id
-
-    # ── Query 'progresses' collection (Mongoose pluralises 'Progress') ──────
-    # Use a wide date range fallback if no results (handles timezone edge cases)
-    # First try current week, then fall back to last 30 days for testing
-    progresses_col = db["progresses"]
-
+async def _fetch_completions(progresses_col, uid, week_start_utc, week_end_utc):
+    """
+    Try ObjectId userId first, then string userId.
+    Some records are stored with string userId depending on how they were inserted.
+    NO fallback to previous weeks — only current Mon-Fri.
+    """
     completions = await progresses_col.find({
         "userId": uid,
         "completedAt": {"$gte": week_start_utc, "$lte": week_end_utc},
     }).to_list(length=500)
 
-    # ── Fallback: use last 90 days for testing ───────────────────────────────
-    if not completions:
-        fallback_start = datetime.utcnow() - timedelta(days=90)
+    # Try string version if ObjectId found nothing
+    if not completions and not isinstance(uid, str):
         completions = await progresses_col.find({
-            "userId": uid,
-            "completedAt": {"$gte": fallback_start},
+            "userId": str(uid),
+            "completedAt": {"$gte": week_start_utc, "$lte": week_end_utc},
         }).to_list(length=500)
 
-    # ── Fallback 2: try string version of user_id ─────────────────────────────
-    if not completions:
-        completions = await progresses_col.find({
-            "userId": str(user_id),
-        }).to_list(length=500)
+    return completions
+
+
+async def run(user_id: str) -> dict:
+    db = get_db()
+    week_start_utc, week_end_utc, week_start_ist, week_end_ist = _get_week_range()
+
+    try:
+        uid = ObjectId(user_id)
+    except Exception:
+        uid = user_id
+
+    progresses_col = db["progresses"]
+    completions = await _fetch_completions(progresses_col, uid, week_start_utc, week_end_utc)
 
     if not completions:
         return {
             "week_start": week_start_ist,
-            "week_end": week_end_ist,
-            "topics": [],
-            "error": "No topics completed this week (Mon-Fri).",
+            "week_end":   week_end_ist,
+            "topics":     [],
+            "error":      "No topics completed this week (Mon-Fri). Complete some modules first.",
         }
 
-    # ── Get unique completed moduleIds ──────────────────────────────────────
+    # Unique completed moduleIds from this week
     module_ids_raw = list({str(c.get("moduleId", "")) for c in completions if c.get("moduleId")})
     module_oids = []
     for mid in module_ids_raw:
@@ -76,7 +78,7 @@ async def run(user_id: str) -> dict:
         except Exception:
             module_oids.append(mid)
 
-    # ── Fetch only the completed modules ────────────────────────────────────
+    # Fetch only content-type modules (not quiz/failureCases/interview)
     modules_col = db["modules"]
     completed_modules = await modules_col.find(
         {"_id": {"$in": module_oids}, "type": "content"}
@@ -85,27 +87,26 @@ async def run(user_id: str) -> dict:
     if not completed_modules:
         return {
             "week_start": week_start_ist,
-            "week_end": week_end_ist,
-            "topics": [],
-            "error": "No content modules found for your completions.",
+            "week_end":   week_end_ist,
+            "topics":     [],
+            "error":      "No content modules found for this week's completions.",
         }
 
-    # ── Group completed modules by topicSlug ────────────────────────────────
-    from collections import defaultdict
+    # Group by topicSlug
     by_slug: dict = defaultdict(list)
     for mod in completed_modules:
         slug = mod.get("topicSlug", "")
         if slug:
             by_slug[slug].append(mod)
 
-    # ── Fetch topic docs for display names ──────────────────────────────────
+    # Fetch topic display names
     topics_col = db["topics"]
     topics_docs = await topics_col.find(
         {"slug": {"$in": list(by_slug.keys())}}
     ).to_list(length=100)
     slug_to_title = {t.get("slug", ""): t.get("title", "") for t in topics_docs}
 
-    # ── Build result — only content from completed modules ───────────────────
+    # Build result with actual module content for question generation
     result_topics = []
     for slug, mods in by_slug.items():
         topic_title = slug_to_title.get(slug, slug.replace("-", " ").title())
@@ -137,7 +138,6 @@ async def run(user_id: str) -> dict:
                     "content": " ".join(parts)[:800],
                 })
 
-        # Find topic_id
         topic_doc = next((t for t in topics_docs if t.get("slug") == slug), None)
         topic_id = str(topic_doc["_id"]) if topic_doc else slug
 

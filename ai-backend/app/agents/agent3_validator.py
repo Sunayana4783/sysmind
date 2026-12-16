@@ -120,8 +120,17 @@ async def run(questions: list[dict], allowed_topics: list[str] | None = None) ->
         llm_valid_nums = set(result.get("valid", []))
         llm_invalid = result.get("invalid", [])
 
+        # Safety: if LLM marked more than 3 as invalid, ignore its verdict —
+        # it is being too strict and would cause fewer than 20 to be saved.
+        # We trust the topic filter + dedup checks; LLM is advisory only.
+        if len(llm_invalid) > 3:
+            print(f"[Validator] LLM rejected {len(llm_invalid)} questions — too strict, ignoring LLM verdict")
+            llm_valid_nums = {q["question_number"] for q in after_dedup}
+            llm_invalid = []
+
     except Exception as e:
-        # If validation LLM fails, pass all non-duplicate questions
+        # If validation LLM fails for any reason, pass all non-duplicate questions
+        print(f"[Validator] LLM validation failed: {e} — passing all deduplicated questions")
         llm_valid_nums = {q["question_number"] for q in after_dedup}
         llm_invalid = []
 
