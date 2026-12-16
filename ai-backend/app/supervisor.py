@@ -145,6 +145,9 @@ def route_after_validate(state: QuizState) -> str:
     retry = state.get("retry_count", 0)
     if valid_count >= TARGET_QUESTIONS:
         return "save"
+    # Accept 18+ questions without retrying — avoids long generation loops
+    if valid_count >= TARGET_QUESTIONS - 2:
+        return "save"
     if retry >= MAX_RETRIES:
         # Accept what we have if at least 10 questions
         if valid_count >= 10:

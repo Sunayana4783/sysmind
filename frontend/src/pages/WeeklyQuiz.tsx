@@ -1,4 +1,4 @@
-// build: 20261019-force
+// build: 20261019-v3
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -7,10 +7,10 @@ import { aiApi } from '../services/api';
 import '../styles/learning-theme.css';
 import './WeeklyQuiz.css';
 
-// Compute current Monâ€“Fri week range on the client â€” never rely on stored backend dates
+// Compute current Mon-Fri week range on the client
 function getCurrentWeekRange(): { start: string; end: string } {
   const now = new Date();
-  const day = now.getDay(); // 0=Sun, 1=Mon ... 6=Sat
+  const day = now.getDay();
   const diffToMonday = day === 0 ? -6 : 1 - day;
   const monday = new Date(now);
   monday.setDate(now.getDate() + diffToMonday);
@@ -22,6 +22,8 @@ function getCurrentWeekRange(): { start: string; end: string } {
 }
 
 const CURRENT_WEEK = getCurrentWeekRange();
+
+// Keep AI backend warm
 const AI_BASE = import.meta.env.VITE_AI_API_URL || 'http://localhost:8000';
 const pingBackend = () => fetch(`${AI_BASE}/ping`).catch(() => {});
 setInterval(pingBackend, 8 * 60 * 1000);
@@ -44,8 +46,7 @@ interface QuizData {
   already_submitted: boolean;
 }
 
-// 'countdown' phase sits between ready and active quiz
-type Phase = 'loading' | 'no_quiz' | 'ready' | 'countdown' | 'quiz' | 'submitting' | 'submitted' | 'error';
+type Phase = 'ready' | 'countdown' | 'quiz' | 'no_quiz' | 'generating' | 'submitting' | 'submitted' | 'error';
 
 const DIFF_COLOR: Record<string, string> = {
   easy: '#22c55e', medium: '#f59e0b', hard: '#ef4444',
@@ -55,14 +56,14 @@ export default function WeeklyQuiz() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [phase, setPhase]           = useState<Phase>('loading');
+  const [phase, setPhase]           = useState<Phase>('ready');
   const [quiz, setQuiz]             = useState<QuizData | null>(null);
   const [answers, setAnswers]       = useState<Record<number, string>>({});
   const [current, setCurrent]       = useState(0);
-  const [generating, setGenerating] = useState(false);
   const [errorMsg, setErrorMsg]     = useState('');
   const [resultId, setResultId]     = useState('');
   const [countdown, setCountdown]   = useState(5);
+  const [dataLoading, setDataLoading] = useState(true);  // background fetch state
 
   // Fullscreen + flag state
   const [isFullscreen, setIsFullscreen]   = useState(false);
@@ -71,16 +72,13 @@ export default function WeeklyQuiz() {
   const [flagged, setFlagged]             = useState(false);
   const quizContainerRef = useRef<HTMLDivElement>(null);
 
-  // Enter fullscreen â€” always called directly from a user gesture
   const enterFullscreen = async () => {
     try {
       const el = document.documentElement;
       if (el.requestFullscreen) await el.requestFullscreen();
       else if ((el as any).webkitRequestFullscreen) await (el as any).webkitRequestFullscreen();
       setIsFullscreen(true);
-    } catch (_) {
-      setIsFullscreen(false);
-    }
+    } catch (_) { setIsFullscreen(false); }
   };
 
   const exitFullscreen = async () => {
@@ -91,7 +89,7 @@ export default function WeeklyQuiz() {
     setIsFullscreen(false);
   };
 
-  // Detect fullscreen exit (ESC / browser button) â€” only during active quiz
+  // Fullscreen exit detection (only during active quiz)
   useEffect(() => {
     if (phase !== 'quiz') return;
     const onFsChange = () => {
@@ -111,7 +109,7 @@ export default function WeeklyQuiz() {
     };
   }, [phase, isFullscreen]);
 
-  // Block tab-switch â€” only during active quiz
+  // Tab-switch detection (only during active quiz)
   useEffect(() => {
     if (phase !== 'quiz') return;
     const onVisibility = () => {
@@ -125,37 +123,52 @@ export default function WeeklyQuiz() {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [phase]);
 
-  // Countdown ticker
+  // Countdown ticker — waits for data if still loading
   useEffect(() => {
     if (phase !== 'countdown') return;
-    if (countdown <= 0) { setPhase('quiz'); return; }
+    if (countdown <= 0) {
+      if (quiz) {
+        setPhase('quiz');  // data ready, start immediately
+      }
+      // else stay at 0 — the quiz arrival effect below will fire
+      return;
+    }
     const t = setTimeout(() => setCountdown(c => c - 1), 1000);
     return () => clearTimeout(t);
-  }, [phase, countdown]);
+  }, [phase, countdown, quiz]);
 
-  // Quiz data fetch
+  // When quiz data arrives while countdown is at 0, start quiz
+  useEffect(() => {
+    if (phase === 'countdown' && countdown <= 0 && quiz) {
+      setPhase('quiz');
+    }
+  }, [quiz, phase, countdown]);
+
+  // ---- Background data fetch on mount ----
   const [retryCount, setRetryCount] = useState(0);
-  const [waking, setWaking]         = useState(false);
 
-  const fetchQuiz = useCallback(async () => {
-    setPhase('loading');
+  const fetchQuizBackground = useCallback(async () => {
+    setDataLoading(true);
     try {
       const data = await aiApi.getCurrentQuiz();
-      setWaking(false);
-      setRetryCount(0);
       setQuiz(data);
-      setPhase(data.already_submitted ? 'submitted' : 'ready');
+      setDataLoading(false);
+      // If already submitted, redirect regardless of current phase
+      if (data.already_submitted) {
+        setPhase('submitted');
+      }
+      // Otherwise stay in current phase (ready or countdown)
+      // countdown ticker will auto-start quiz when data arrives
     } catch (err: any) {
+      setDataLoading(false);
       const isNetwork = err?.message?.toLowerCase().includes('network') ||
                         err?.message?.toLowerCase().includes('failed to fetch') ||
                         err?.status === 0;
       if (isNetwork && retryCount < 4) {
-        setWaking(true);
         setRetryCount(r => r + 1);
-        setTimeout(() => fetchQuiz(), 15000);
+        setTimeout(() => fetchQuizBackground(), 15000);
         return;
       }
-      setWaking(false);
       if (err?.status === 404 || err?.message?.includes('404')) {
         setPhase('no_quiz');
       } else {
@@ -163,18 +176,19 @@ export default function WeeklyQuiz() {
         setPhase('error');
       }
     }
-  }, []);
+  }, [retryCount]);
 
-  useEffect(() => { fetchQuiz(); }, [fetchQuiz]);
+  // Fetch data in background immediately — no loading spinner shown to user
+  useEffect(() => { fetchQuizBackground(); }, []);  // eslint-disable-line
 
   const handleGenerate = async () => {
-    setGenerating(true);
+    setPhase('generating');
     setErrorMsg('');
     for (let attempt = 0; attempt <= 4; attempt++) {
       try {
         await aiApi.generateQuiz();
-        await fetchQuiz();
-        setGenerating(false);
+        await fetchQuizBackground();
+        setPhase('ready');
         return;
       } catch (err: any) {
         const isNetwork = err?.message?.toLowerCase().includes('network') ||
@@ -184,15 +198,14 @@ export default function WeeklyQuiz() {
           await new Promise(r => setTimeout(r, 15000));
           continue;
         }
-        setErrorMsg(err?.detail || err?.message || 'Failed to generate quiz. Make sure you have completed topics this week.');
+        setErrorMsg(err?.detail || err?.message || 'Failed to generate quiz. Complete some topics first.');
         setPhase('error');
         break;
       }
     }
-    setGenerating(false);
   };
 
-  // "Take Quiz" clicked â€” request fullscreen HERE (user gesture) then start countdown
+  // "Take Quiz" — fullscreen from user gesture, then start countdown
   const handleTakeQuiz = async () => {
     await enterFullscreen();
     setCountdown(5);
@@ -231,19 +244,19 @@ export default function WeeklyQuiz() {
     await enterFullscreen();
   };
 
-  // Derived values
+  // Derived
   const totalQ = quiz?.questions.length ?? 0;
-  const answeredExisting = quiz
+  const answeredCount = quiz
     ? quiz.questions.filter(q => !!answers[q.question_number]).length
     : 0;
-  const allAnswered = answeredExisting === totalQ && totalQ > 0;
-  const progress = totalQ > 0 ? Math.round((answeredExisting / totalQ) * 100) : 0;
+  const allAnswered = answeredCount === totalQ && totalQ > 0;
+  const progress = totalQ > 0 ? Math.round((answeredCount / totalQ) * 100) : 0;
   const q = quiz?.questions[current];
 
   return (
     <div className="learn-root" ref={quizContainerRef}>
 
-      {/* FLAG POPUP OVERLAY */}
+      {/* FLAG POPUP */}
       {showFlagPopup && (
         <div className="wq-flag-overlay">
           <div className="wq-flag-modal">
@@ -255,21 +268,11 @@ export default function WeeklyQuiz() {
               </svg>
             </div>
             <h2 className="wq-flag-title">Suspicious Activity Detected</h2>
-            <p className="wq-flag-desc">
-              You exited fullscreen mode during the quiz.<br />
-              This has been recorded.
-            </p>
-            <div className="wq-flag-count">
-              Flag count: <strong>{flagCount}</strong>
-            </div>
+            <p className="wq-flag-desc">You exited fullscreen mode during the quiz.<br/>This has been recorded.</p>
+            <div className="wq-flag-count">Flag count: <strong>{flagCount}</strong></div>
             <div className="wq-flag-actions">
-              <button className="wq-btn-primary" onClick={handleReturnToQuiz}>
-                Return to Quiz
-              </button>
-              <button className="wq-btn-outline" onClick={() => {
-                setShowFlagPopup(false);
-                navigate('/dashboard');
-              }}>
+              <button className="wq-btn-primary" onClick={handleReturnToQuiz}>Return to Quiz</button>
+              <button className="wq-btn-outline" onClick={() => { setShowFlagPopup(false); navigate('/dashboard'); }}>
                 Exit Quiz
               </button>
             </div>
@@ -293,8 +296,8 @@ export default function WeeklyQuiz() {
       <LearningNav />
       <div className="wq-page">
 
-        {/* Header â€” only outside active quiz / countdown */}
-        {phase !== 'quiz' && phase !== 'countdown' && (
+        {/* Header - shown on ready/no_quiz/error only */}
+        {(phase === 'ready' || phase === 'no_quiz' || phase === 'error' || phase === 'submitted') && (
           <div className="wq-header">
             <h1 className="wq-title">Weekly Quiz</h1>
             {quiz && (
@@ -305,99 +308,8 @@ export default function WeeklyQuiz() {
           </div>
         )}
 
-        {/* LOADING / WAKING */}
-        {phase === 'loading' && (
-          <div className="wq-center">
-            <div className="wq-spinner" />
-            {waking ? (
-              <>
-                <p className="wq-hint" style={{ fontWeight: 700, color: '#7C5CFC' }}>
-                  Starting AI server...
-                </p>
-                <p className="wq-hint" style={{ fontSize: '0.82rem', marginTop: '-0.5rem' }}>
-                  This takes up to 60 seconds on first load. Please wait.
-                </p>
-                <div className="wq-wake-dots"><span /><span /><span /></div>
-              </>
-            ) : (
-              <p className="wq-hint">Loading your quiz...</p>
-            )}
-          </div>
-        )}
-
-        {/* NO QUIZ */}
-        {phase === 'no_quiz' && (
-          <div className="wq-empty-card">
-            <div className="wq-empty-icon">
-              <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
-                <circle cx="28" cy="28" r="28" fill="#EEE9FF"/>
-                <path d="M20 28h16M28 20v16" stroke="#7C5CFC" strokeWidth="2.5" strokeLinecap="round"/>
-              </svg>
-            </div>
-            <h2 className="wq-empty-title">No Quiz This Week Yet</h2>
-            <p className="wq-empty-desc">
-              Complete topics Monday&ndash;Friday and generate your personalised 20-question quiz.
-              The quiz is created by AI based only on what you have studied.
-            </p>
-            <button className="wq-btn-primary" onClick={handleGenerate} disabled={generating}>
-              {generating
-                ? <><span className="wq-btn-spinner" /> Generating with AI...</>
-                : 'Generate My Weekly Quiz'}
-            </button>
-            {generating && (
-              <p className="wq-gen-note">
-                AI is generating 20 personalised questions from your completed topics.<br/>
-                This takes about 30&ndash;60 seconds. Please wait...
-              </p>
-            )}
-            {errorMsg && <p className="wq-error">{errorMsg}</p>}
-          </div>
-        )}
-
-        {/* ERROR */}
-        {phase === 'error' && (
-          <div className="wq-empty-card">
-            <h2 className="wq-empty-title" style={{ color: '#ef4444' }}>Something went wrong</h2>
-            <p className="wq-empty-desc">{errorMsg}</p>
-            <button className="wq-btn-primary" onClick={fetchQuiz}>Try Again</button>
-          </div>
-        )}
-
-        {/* ALREADY SUBMITTED */}
-        {phase === 'submitted' && (
-          <div className="wq-empty-card">
-            <div className="wq-check-icon">
-              <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
-                <circle cx="28" cy="28" r="28" fill="#dcfce7"/>
-                <path d="M18 28l7 7 13-13" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </div>
-            <h2 className="wq-empty-title">Quiz Submitted!</h2>
-            <p className="wq-empty-desc">You have already submitted this week&apos;s quiz.</p>
-            <div className="wq-btn-row">
-              {resultId && (
-                <button className="wq-btn-primary"
-                  onClick={() => navigate(`/quiz-results/${resultId}`)}>
-                  View My Results
-                </button>
-              )}
-              <button className="wq-btn-outline" onClick={() => navigate('/dashboard')}>
-                Back to Dashboard
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* SUBMITTING */}
-        {phase === 'submitting' && (
-          <div className="wq-center">
-            <div className="wq-spinner" />
-            <p className="wq-hint">Scoring your answers...</p>
-          </div>
-        )}
-
         {/* READY SCREEN */}
-        {phase === 'ready' && quiz && (
+        {phase === 'ready' && (
           <div className="wq-ready-card">
             <div className="wq-ready-icon">
               <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
@@ -407,7 +319,11 @@ export default function WeeklyQuiz() {
             </div>
             <h2 className="wq-ready-title">Weekly Quiz</h2>
             <p className="wq-ready-meta">
-              {totalQ} questions &middot; Week {CURRENT_WEEK.start} &mdash; {CURRENT_WEEK.end}
+              {dataLoading
+                ? 'Loading your quiz...'
+                : quiz
+                  ? `${totalQ} questions &middot; Week ${CURRENT_WEEK.start} &mdash; ${CURRENT_WEEK.end}`
+                  : `Week ${CURRENT_WEEK.start} &mdash; ${CURRENT_WEEK.end}`}
             </p>
 
             <div className="wq-ready-notice">
@@ -427,21 +343,105 @@ export default function WeeklyQuiz() {
               </div>
             </div>
 
-            <button className="wq-btn-primary wq-btn-take" onClick={handleTakeQuiz}>
-              Take Quiz
+            <button
+              className="wq-btn-primary wq-btn-take"
+              onClick={handleTakeQuiz}
+              disabled={dataLoading && !quiz}
+            >
+              {dataLoading && !quiz ? 'Loading...' : 'Take Quiz'}
             </button>
+
+            {dataLoading && !quiz && (
+              <p style={{ fontSize: '0.78rem', color: '#9CA3AF', marginTop: '-0.5rem' }}>
+                Fetching your quiz questions in background...
+              </p>
+            )}
           </div>
         )}
 
-        {/* COUNTDOWN SCREEN */}
+        {/* NO QUIZ */}
+        {phase === 'no_quiz' && (
+          <div className="wq-empty-card">
+            <div className="wq-empty-icon">
+              <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
+                <circle cx="28" cy="28" r="28" fill="#EEE9FF"/>
+                <path d="M20 28h16M28 20v16" stroke="#7C5CFC" strokeWidth="2.5" strokeLinecap="round"/>
+              </svg>
+            </div>
+            <h2 className="wq-empty-title">No Quiz This Week Yet</h2>
+            <p className="wq-empty-desc">
+              Complete topics Monday&ndash;Friday and generate your personalised quiz.
+            </p>
+            <button className="wq-btn-primary" onClick={handleGenerate}>
+              Generate My Weekly Quiz
+            </button>
+            {errorMsg && <p className="wq-error">{errorMsg}</p>}
+          </div>
+        )}
+
+        {/* GENERATING */}
+        {phase === 'generating' && (
+          <div className="wq-center">
+            <div className="wq-spinner" />
+            <p className="wq-hint" style={{ fontWeight: 700, color: '#7C5CFC' }}>Generating your quiz with AI...</p>
+            <p className="wq-hint" style={{ fontSize: '0.82rem', marginTop: '-0.5rem' }}>
+              This takes about 30&ndash;60 seconds. Please wait.
+            </p>
+          </div>
+        )}
+
+        {/* ERROR */}
+        {phase === 'error' && (
+          <div className="wq-empty-card">
+            <h2 className="wq-empty-title" style={{ color: '#ef4444' }}>Something went wrong</h2>
+            <p className="wq-empty-desc">{errorMsg}</p>
+            <button className="wq-btn-primary" onClick={fetchQuizBackground}>Try Again</button>
+          </div>
+        )}
+
+        {/* SUBMITTED */}
+        {phase === 'submitted' && (
+          <div className="wq-empty-card">
+            <div className="wq-check-icon">
+              <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
+                <circle cx="28" cy="28" r="28" fill="#dcfce7"/>
+                <path d="M18 28l7 7 13-13" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
+            <h2 className="wq-empty-title">Quiz Submitted!</h2>
+            <p className="wq-empty-desc">You have already submitted this week&apos;s quiz.</p>
+            <div className="wq-btn-row">
+              {resultId && (
+                <button className="wq-btn-primary" onClick={() => navigate(`/quiz-results/${resultId}`)}>
+                  View My Results
+                </button>
+              )}
+              <button className="wq-btn-outline" onClick={() => navigate('/dashboard')}>
+                Back to Dashboard
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* SUBMITTING */}
+        {phase === 'submitting' && (
+          <div className="wq-center">
+            <div className="wq-spinner" />
+            <p className="wq-hint">Scoring your answers...</p>
+          </div>
+        )}
+
+        {/* COUNTDOWN */}
         {phase === 'countdown' && (
           <div className="wq-countdown-overlay">
             <div className="wq-countdown-card">
               <p className="wq-countdown-label">Quiz starting in</p>
               <div className="wq-countdown-number" key={countdown}>
-                {countdown}
+                {countdown > 0 ? countdown : (quiz ? '!' : '...')}
               </div>
-              <p className="wq-countdown-sub">Get ready &mdash; stay in fullscreen</p>
+              <p className="wq-countdown-sub">
+                {quiz ? 'Get ready &mdash; stay in fullscreen' : 'Loading questions...'}
+              </p>
             </div>
           </div>
         )}
@@ -449,14 +449,12 @@ export default function WeeklyQuiz() {
         {/* ACTIVE QUIZ */}
         {phase === 'quiz' && quiz && q && (
           <div className="wq-quiz-layout">
-
-            {/* Left â€” question card */}
             <div className="wq-main">
               <div className="wq-progress-bar">
                 <div className="wq-progress-track">
                   <div className="wq-progress-fill" style={{ width: `${progress}%` }} />
                 </div>
-                <span className="wq-progress-label">{answeredExisting}/{totalQ} answered</span>
+                <span className="wq-progress-label">{answeredCount}/{totalQ} answered</span>
               </div>
 
               <div className="wq-question-card">
@@ -464,8 +462,7 @@ export default function WeeklyQuiz() {
                   <span className="wq-q-num">Q{q.question_number}</span>
                   <span className="wq-topic-badge">{q.topic_title}</span>
                   <span className="wq-diff-badge"
-                    style={{ background: DIFF_COLOR[q.difficulty] + '20',
-                             color: DIFF_COLOR[q.difficulty] }}>
+                    style={{ background: DIFF_COLOR[q.difficulty] + '20', color: DIFF_COLOR[q.difficulty] }}>
                     {q.difficulty}
                   </span>
                   <span className="wq-type-badge">{q.question_type}</span>
@@ -489,26 +486,21 @@ export default function WeeklyQuiz() {
                 </div>
 
                 <div className="wq-nav-btns">
-                  <button className="wq-btn-outline"
-                    disabled={current === 0}
-                    onClick={() => setCurrent(c => c - 1)}>
-                    Previous
-                  </button>
+                  <button className="wq-btn-outline" disabled={current === 0}
+                    onClick={() => setCurrent(c => c - 1)}>Previous</button>
                   {current < totalQ - 1 ? (
-                    <button className="wq-btn-primary"
-                      onClick={() => setCurrent(c => c + 1)}>
+                    <button className="wq-btn-primary" onClick={() => setCurrent(c => c + 1)}>
                       Next Question
                     </button>
                   ) : (
                     <button className="wq-btn-submit" onClick={handleSubmit} disabled={!allAnswered}>
-                      Submit Quiz ({answeredExisting}/{totalQ})
+                      Submit Quiz ({answeredCount}/{totalQ})
                     </button>
                   )}
                 </div>
               </div>
             </div>
 
-            {/* Right â€” question map */}
             <div className="wq-sidebar">
               <div className="wq-sidebar-card">
                 <h3 className="wq-sidebar-title">Questions</h3>
@@ -529,8 +521,8 @@ export default function WeeklyQuiz() {
                   })}
                 </div>
                 <div className="wq-sidebar-stats">
-                  <span>{answeredExisting} answered</span>
-                  <span>{totalQ - answeredExisting} remaining</span>
+                  <span>{answeredCount} answered</span>
+                  <span>{totalQ - answeredCount} remaining</span>
                 </div>
               </div>
             </div>
