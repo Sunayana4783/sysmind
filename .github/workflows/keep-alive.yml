@@ -1,0 +1,19 @@
+name: Keep Backends Alive
+
+# Runs every 10 minutes — prevents Render free tier cold starts
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping Node.js backend
+        run: |
+          curl -s --max-time 30 https://sysmind-backend.onrender.com/api/health || true
+
+      - name: Ping Python AI backend
+        run: |
+          curl -s --max-time 30 https://sysmind-ai-backend-ls9f.onrender.com/ping || true
