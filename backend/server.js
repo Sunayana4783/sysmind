@@ -61,4 +61,13 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
+  // Self-ping every 10 minutes to keep Render free tier warm
+  const SELF_URL = process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`;
+  setInterval(() => {
+    fetch(`${SELF_URL}/api/health`)
+      .then(() => console.log('[Keep-alive] ping OK'))
+      .catch(() => {});
+  }, 10 * 60 * 1000);
+});

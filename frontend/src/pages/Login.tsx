@@ -84,29 +84,50 @@ const Login = () => {
     setError('');
     if (!form.email.trim() || !form.password) return setError('Email and password are required.');
     setIsLoading(true);
-    try {
-      await login({ email: form.email.trim(), password: form.password });
-      // Role-based redirect — role is set in AuthContext after login
-      const token = localStorage.getItem('token');
-      let role = 'user';
-      if (token) {
-        try {
-          const payload = JSON.parse(atob(token.split('.')[1]));
-          role = payload.role || 'user';
-        } catch (_) {}
+
+    // Retry up to 3 times on network error (Render free tier cold start)
+    const MAX_RETRIES = 3;
+    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+      try {
+        await login({ email: form.email.trim(), password: form.password });
+        const token = localStorage.getItem('token');
+        let role = 'user';
+        if (token) {
+          try {
+            const payload = JSON.parse(atob(token.split('.')[1]));
+            role = payload.role || 'user';
+          } catch (_) {}
+        }
+        setIsLoading(false);
+        navigate(role === 'admin' ? '/admin/dashboard' : '/dashboard', { replace: true });
+        return;
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Login failed.';
+        const isNetwork = msg.toLowerCase().includes('network') ||
+                          msg.toLowerCase().includes('failed to fetch') ||
+                          msg.toLowerCase().includes('err_failed') ||
+                          msg.toLowerCase().includes('cors');
+
+        if (isNetwork && attempt < MAX_RETRIES) {
+          // Server is waking up — show message and retry after 15s
+          setError(`Server is starting up... retrying (${attempt}/${MAX_RETRIES - 1})`);
+          await new Promise(r => setTimeout(r, 15000));
+          continue;
+        }
+
+        // Not a network error, or out of retries
+        if (msg.toLowerCase().includes('verify')) {
+          setOtpEmail(form.email.trim());
+          setStage('verify-email');
+        } else if (isNetwork) {
+          setError('Server is taking too long to start. Please wait 30 seconds and try again.');
+        } else {
+          setError(msg);
+        }
+        break;
       }
-      navigate(role === 'admin' ? '/admin/dashboard' : '/dashboard', { replace: true });
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Login failed.';
-      if (msg.toLowerCase().includes('verify')) {
-        setOtpEmail(form.email.trim());
-        setStage('verify-email');
-      } else {
-        setError(msg);
-      }
-    } finally {
-      setIsLoading(false);
     }
+    setIsLoading(false);
   };
 
   // ── Verify email OTP (unverified account) ────────────────────────────────
@@ -432,7 +453,9 @@ const Login = () => {
           </div>
 
           <button type="submit" className="auth-form__submit" disabled={isLoading}>
-            {isLoading ? <><span className="spinner spinner--sm" /> Signing in</> : 'Sign In'}
+            {isLoading
+              ? <><span className="spinner spinner--sm" /> {error?.includes('starting up') ? 'Waking server...' : 'Signing in'}</>
+              : 'Sign In'}
           </button>
         </form>
 
