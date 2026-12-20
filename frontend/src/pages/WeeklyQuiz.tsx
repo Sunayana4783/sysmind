@@ -99,11 +99,25 @@ export default function WeeklyQuiz() {
       if (el.requestFullscreen) await el.requestFullscreen();
       else if ((el as any).webkitRequestFullscreen) await (el as any).webkitRequestFullscreen();
       setIsFullscreen(true);
+      // Lock to portrait on mobile so quiz doesn't rotate to landscape
+      try {
+        if (screen.orientation && (screen.orientation as any).lock) {
+          await (screen.orientation as any).lock('portrait');
+        }
+      } catch (_) {
+        // orientation lock not supported on all devices — ignore silently
+      }
     } catch (_) { setIsFullscreen(false); }
   };
 
   const exitFullscreen = async () => {
     try {
+      // Unlock orientation before exiting fullscreen
+      try {
+        if (screen.orientation && (screen.orientation as any).unlock) {
+          (screen.orientation as any).unlock();
+        }
+      } catch (_) {}
       if (document.exitFullscreen) await document.exitFullscreen();
       else if ((document as any).webkitExitFullscreen) await (document as any).webkitExitFullscreen();
     } catch (_) {}
