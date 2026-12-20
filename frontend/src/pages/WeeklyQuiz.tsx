@@ -223,6 +223,9 @@ export default function WeeklyQuiz() {
 
   const handleGenerate = async () => {
     setPhase('generating');
+    setQuiz(null);       // clear stale quiz so old data never shows after regen
+    setAnswers({});
+    setCurrent(0);
     setErrorMsg('');
     for (let attempt = 0; attempt <= 4; attempt++) {
       try {
@@ -420,12 +423,6 @@ export default function WeeklyQuiz() {
             <button className="wq-btn-primary wq-btn-take" onClick={handleTakeQuiz}>
               Take Quiz
             </button>
-            {quiz && (
-              <button className="wq-btn-outline" style={{fontSize:'0.78rem', padding:'0.3rem 1rem'}}
-                onClick={handleGenerate}>
-                Regenerate Quiz
-              </button>
-            )}
           </div>
         )}
 
