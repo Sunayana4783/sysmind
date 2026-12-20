@@ -95,31 +95,36 @@ export default function WeeklyQuiz() {
 
   const enterFullscreen = async () => {
     try {
-      const el = document.documentElement;
-      if (el.requestFullscreen) await el.requestFullscreen();
-      else if ((el as any).webkitRequestFullscreen) await (el as any).webkitRequestFullscreen();
-      setIsFullscreen(true);
-      // Lock to portrait on mobile so quiz doesn't rotate to landscape
-      try {
-        if (screen.orientation && (screen.orientation as any).lock) {
-          await (screen.orientation as any).lock('portrait');
-        }
-      } catch (_) {
-        // orientation lock not supported on all devices — ignore silently
+      // On mobile, skip native fullscreen — it forces landscape on Android.
+      // Instead we use CSS full-viewport overlay (wq-countdown-overlay is already fixed/full)
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (!isMobile) {
+        const el = document.documentElement;
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if ((el as any).webkitRequestFullscreen) await (el as any).webkitRequestFullscreen();
+        // Lock portrait on desktop fullscreen (optional, usually not needed)
+        try {
+          if (screen.orientation && (screen.orientation as any).lock) {
+            await (screen.orientation as any).lock('portrait');
+          }
+        } catch (_) {}
       }
-    } catch (_) { setIsFullscreen(false); }
+      setIsFullscreen(true);
+    } catch (_) { setIsFullscreen(true); } // still mark as fullscreen for flag detection
   };
 
   const exitFullscreen = async () => {
     try {
-      // Unlock orientation before exiting fullscreen
       try {
         if (screen.orientation && (screen.orientation as any).unlock) {
           (screen.orientation as any).unlock();
         }
       } catch (_) {}
-      if (document.exitFullscreen) await document.exitFullscreen();
-      else if ((document as any).webkitExitFullscreen) await (document as any).webkitExitFullscreen();
+      if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if ((document as any).webkitFullscreenElement && (document as any).webkitExitFullscreen) {
+        await (document as any).webkitExitFullscreen();
+      }
     } catch (_) {}
     setIsFullscreen(false);
   };

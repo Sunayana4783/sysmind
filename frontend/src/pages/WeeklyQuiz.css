@@ -632,3 +632,22 @@
   color: rgba(255,255,255,0.5);
   font-weight: 500;
 }
+
+/* ── Mobile quiz — keep portrait, prevent landscape flip ───────────────────── */
+@media screen and (max-width: 768px) {
+  /* Countdown and quiz take full viewport height in portrait */
+  .wq-countdown-overlay {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 9999;
+  }
+  /* Quiz layout stacks vertically on mobile */
+  .wq-quiz-layout {
+    flex-direction: column;
+  }
+  .wq-sidebar {
+    display: none; /* hide question map on small screens */
+  }
+}
