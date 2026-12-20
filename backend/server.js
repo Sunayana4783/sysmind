@@ -52,7 +52,9 @@ app.use('/api/feedback',      apiLimiter,  feedbackRoutes);
 app.use('/api/notifications', apiLimiter,  notificationRoutes);
 app.use('/api/sessions',      sessionRoutes);
 
-app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+// Support both GET and HEAD for UptimeRobot keep-alive monitoring
+app.get('/api/health',  (req, res) => res.json({ status: 'ok' }));
+app.head('/api/health', (req, res) => res.sendStatus(200));
 
 app.use((req, res) => res.status(404).json({ message: 'Route not found' }));
 app.use((err, req, res, next) => {

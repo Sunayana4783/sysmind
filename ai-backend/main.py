@@ -98,12 +98,21 @@ app.add_middleware(
 app.include_router(assessment_router)
 
 
+@app.get("/ping")
+@app.head("/ping")
+async def ping():
+    """Lightweight keep-alive endpoint — supports GET and HEAD (for UptimeRobot)."""
+    return {"pong": True}
+
+
 @app.get("/")
+@app.head("/")
 async def root():
     return {"status": "ok", "service": "SysMind AI Assessment API"}
 
 
 @app.get("/health")
+@app.head("/health")
 async def health_check():
     try:
         client = get_client()
@@ -112,12 +121,6 @@ async def health_check():
     except Exception as e:
         db_status = f"error: {e}"
     return {"status": "ok", "database": db_status}
-
-
-@app.get("/ping")
-async def ping():
-    """Lightweight keep-alive endpoint — no DB call, responds instantly."""
-    return {"pong": True}
 
 
 @app.get("/debug/topics/{user_id_param}")
