@@ -36,7 +36,7 @@ const NAV = [
     items: [
       { name: 'Overview',         Icon: LayoutDashboard, path: '/dashboard' },
       { name: 'Learning paths',   Icon: BookOpen,        path: '/learning/hld' },
-      { name: 'Architecture lab', Icon: Workflow,        path: '/architecture-lab', badge: 'LAB' },
+      { name: 'Arch Lab', Icon: Workflow, path: '/architecture-lab' },
       { name: 'Quizzes',          Icon: CircleHelp,      path: '/weekly-quiz' },
     ],
   },
@@ -114,7 +114,7 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
     const p = location.pathname;
     if (p === '/dashboard')       return 'Overview';
     if (p.startsWith('/learning')) return 'Learning paths';
-    if (p.startsWith('/architecture-lab')) return 'Architecture lab';
+    if (p.startsWith('/architecture-lab')) return 'Arch Lab';
     if (p.startsWith('/weekly-quiz')) return 'Quizzes';
     if (p.startsWith('/my-progress'))  return 'My progress';
     if (p.startsWith('/achievements'))  return 'Achievements';
@@ -209,10 +209,6 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
               </div>
             </div>
 
-            {/* Mobile close — shown only on mobile via CSS */}
-            <button className="sh-mobile-close-btn sh-icon-btn" onClick={() => setMobileOpen(false)}>
-              <X size={17} />
-            </button>
           </aside>
 
           {/* Mobile scrim */}
@@ -230,8 +226,6 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
               </button>
 
               <div className="sh-crumb">
-                <span>Workspace</span>
-                <ChevronRight size={13} />
                 <b>{currentPage}</b>
               </div>
 

@@ -68,7 +68,7 @@
   display: flex;
   align-items: center;
   min-height: 280px;
-  background: rgba(10,15,29,0.3);
+  background: var(--sh-panel2);
 }
 
 /* Explanation panel */

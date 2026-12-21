@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Play, Square, ArrowRight, BookOpen } from 'lucide-react';
-import AppShell from '../components/AppShell';
+import AppShell, { useShellTheme } from '../components/AppShell';
 import { type FlowDef, type FlowStep, C } from '../components/HLDFlow';
 
 // ── Import all 14 flow maps ───────────────────────────────────────────────────
@@ -69,7 +69,8 @@ function handleOffset(handle: string, nw: number, nh: number): [number, number] 
 const FlowDiagram: React.FC<{
   def: FlowDef;
   step: FlowStep;
-}> = ({ def, step }) => {
+  dark: boolean;
+}> = ({ def, step, dark }) => {
   const vb = useMemo(() => computeViewBox(def), [def]);
 
   // Map node id -> position
@@ -78,6 +79,19 @@ const FlowDiagram: React.FC<{
     def.nodes.forEach(n => { m[n.id] = n.position; });
     return m;
   }, [def]);
+
+  // Theme-aware colours
+  const idleEdge   = dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.12)';
+  const idleArrow  = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.15)';
+  const edgeLbl    = dark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.35)';
+  const idleBorder = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.14)';
+  const idleFill   = dark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)';
+  const gridDot    = dark ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,30,0.07)';
+  const labelMain  = dark ? '#edf1fa' : '#1a2340';
+  const labelSub   = dark ? '#a8b8d8' : '#6a788f';
+  const idleLabel  = dark ? '#8898b8' : '#8898b8';
+  const idleSub    = dark ? 'rgba(136,152,184,0.5)' : 'rgba(100,120,150,0.6)';
+  const activeLbl  = dark ? '#c5beff' : '#6b52f5';
 
   return (
     <svg
@@ -88,13 +102,13 @@ const FlowDiagram: React.FC<{
       {/* grid dots */}
       <defs>
         <pattern id="arch-grid" x="0" y="0" width="22" height="22" patternUnits="userSpaceOnUse">
-          <circle cx="1" cy="1" r="0.9" fill="rgba(255,255,255,0.045)" />
+          <circle cx="1" cy="1" r="0.9" fill={gridDot} />
         </pattern>
         <marker id="arch-arrow-active" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
           <path d="M0,0 L0,6 L8,3 z" fill="#9385ff" />
         </marker>
         <marker id="arch-arrow-idle" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-          <path d="M0,0 L0,6 L8,3 z" fill="rgba(255,255,255,0.12)" />
+          <path d="M0,0 L0,6 L8,3 z" fill={idleArrow} />
         </marker>
       </defs>
       <rect
@@ -111,7 +125,7 @@ const FlowDiagram: React.FC<{
         const isActive = step.animatedEdges.includes(e.id);
         const edgeCol = isActive
           ? (step.edgeColor?.[e.id] ?? '#9385ff')
-          : 'rgba(255,255,255,0.1)';
+          : idleEdge;
 
         const [ox1, oy1] = handleOffset(e.sourceHandle, NODE_W, NODE_H);
         const [ox2, oy2] = handleOffset(e.targetHandle, NODE_W, NODE_H);
@@ -138,7 +152,7 @@ const FlowDiagram: React.FC<{
                 x={midX} y={midY - 4}
                 textAnchor="middle"
                 fontSize="8"
-                fill={isActive ? '#c5beff' : 'rgba(255,255,255,0.22)'}
+                fill={isActive ? activeLbl : edgeLbl}
                 fontFamily="DM Sans,sans-serif"
               >{e.label}</text>
             )}
@@ -193,7 +207,7 @@ const FlowDiagram: React.FC<{
             <text
               x={p.x + 40} y={p.y + 21}
               fontSize="10" fontWeight="700"
-              fill={isActive ? '#edf1fa' : '#8898b8'}
+              fill={isActive ? labelMain : idleLabel}
               fontFamily="Manrope,sans-serif"
               clipPath={`url(#clip-${n.id})`}
             >{n.label}</text>
@@ -201,7 +215,7 @@ const FlowDiagram: React.FC<{
               <text
                 x={p.x + 40} y={p.y + 35}
                 fontSize="8"
-                fill={isActive ? '#a8b8d8' : 'rgba(136,152,184,0.5)'}
+                fill={isActive ? labelSub : idleSub}
                 fontFamily="DM Sans,sans-serif"
                 clipPath={`url(#clip-${n.id})`}
               >{n.sublabel.length > 16 ? n.sublabel.slice(0,15)+'…' : n.sublabel}</text>
@@ -220,6 +234,7 @@ const FlowDiagram: React.FC<{
 // ── Main page ────────────────────────────────────────────────────────────────
 const ArchitectureLab: React.FC = () => {
   const navigate = useNavigate();
+  const { dark } = useShellTheme();
   const [topicIdx,    setTopicIdx]    = useState(0);
   const [subIdx,      setSubIdx]      = useState(0);
   const [stepIdx,     setStepIdx]     = useState(0);
@@ -317,7 +332,7 @@ const ArchitectureLab: React.FC = () => {
 
         {/* Diagram */}
         <div className="arch2-diagram">
-          <FlowDiagram def={def} step={step} />
+          <FlowDiagram def={def} step={step} dark={dark} />
         </div>
 
         {/* Step panel */}
