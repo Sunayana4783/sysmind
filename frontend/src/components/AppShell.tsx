@@ -172,16 +172,6 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
 
             {/* Bottom section */}
             <div className="sh-sidebar-bottom">
-              <div className="sh-upgrade-card">
-                <div style={{ color: '#b5aaff', marginBottom: 8 }}>
-                  <Sparkles size={16} />
-                </div>
-                <b>Keep your momentum</b>
-                <p>Small daily progress builds strong system designers.</p>
-                <button onClick={() => navigate('/learning/hld')}>
-                  Explore learning <ArrowRight size={13} />
-                </button>
-              </div>
 
               <Link to="/profile" className="sh-nav-item">
                 <Settings size={16} />

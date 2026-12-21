@@ -108,6 +108,22 @@ const Dashboard: React.FC = () => {
           setLongestStreak(streakRes.data.longestStreak ?? 0);
           // Estimate total hours from activities count (1 activity ≈ 5 min)
           setTotalMinutes((streakRes.data.total ?? 0) * 5);
+
+          // Populate weekly chart from activityMap
+          const map = streakRes.data.activityMap ?? {};
+          const now = new Date();
+          // Get Mon-Sun of current week
+          const dayOfWeek = now.getDay(); // 0=Sun
+          const monday = new Date(now);
+          monday.setDate(now.getDate() - ((dayOfWeek + 6) % 7));
+          const DAY_LABELS = ['M','T','W','T','F','S','S'];
+          const week = DAY_LABELS.map((lbl, i) => {
+            const d = new Date(monday);
+            d.setDate(monday.getDate() + i);
+            const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+            return { day: lbl, minutes: (map[key] ?? 0) * 5 };
+          });
+          setWeekActivity(week);
         }
       } catch (_) {}
       if (!cancelled) setLoading(false);

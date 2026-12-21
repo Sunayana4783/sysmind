@@ -100,7 +100,7 @@
 .sh-bar-track {
   height: 100%;
   width: min(24px, 75%);
-  background: #202c43;
+  background: var(--sh-line);
   border-radius: 5px;
   display: flex;
   align-items: flex-end;
