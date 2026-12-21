@@ -68,7 +68,10 @@
   display: flex;
   align-items: center;
   min-height: 280px;
-  background: var(--sh-panel2);
+  background: var(--sh-panel);
+}
+[data-theme="light"] .arch2-diagram {
+  background: #e8eaf6;
 }
 
 /* Explanation panel */

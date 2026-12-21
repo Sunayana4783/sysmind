@@ -81,17 +81,17 @@ const FlowDiagram: React.FC<{
   }, [def]);
 
   // Theme-aware colours
-  const idleEdge   = dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.12)';
-  const idleArrow  = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.15)';
-  const edgeLbl    = dark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.35)';
-  const idleBorder = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.14)';
-  const idleFill   = dark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)';
-  const gridDot    = dark ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,30,0.07)';
+  const idleEdge   = dark ? 'rgba(255,255,255,0.15)' : 'rgba(80,80,120,0.35)';
+  const idleArrow  = dark ? 'rgba(255,255,255,0.15)' : 'rgba(80,80,180,0.4)';
+  const edgeLbl    = dark ? 'rgba(255,255,255,0.28)' : '#5a5a8a';
+  const idleBorder = dark ? 'rgba(255,255,255,0.16)' : '#a0a8cc';
+  const idleFill   = dark ? 'rgba(255,255,255,0.04)' : '#e8eaf6';
+  const gridDot    = dark ? 'rgba(255,255,255,0.055)' : 'rgba(80,80,180,0.12)';
   const labelMain  = dark ? '#edf1fa' : '#1a2340';
   const labelSub   = dark ? '#a8b8d8' : '#6a788f';
-  const idleLabel  = dark ? '#8898b8' : '#8898b8';
-  const idleSub    = dark ? 'rgba(136,152,184,0.5)' : 'rgba(100,120,150,0.6)';
-  const activeLbl  = dark ? '#c5beff' : '#6b52f5';
+  const idleLabel  = dark ? '#8898b8' : '#3d4466';
+  const idleSub    = dark ? 'rgba(136,152,184,0.55)' : '#6a70a0';
+  const activeLbl  = dark ? '#c5beff' : '#4a35d4';
 
   return (
     <svg
@@ -183,7 +183,7 @@ const FlowDiagram: React.FC<{
                 x={p.x - 3} y={p.y - 3}
                 width={NODE_W + 6} height={NODE_H + 6}
                 rx={13} fill="transparent"
-                stroke={borderCol} strokeWidth={6} strokeOpacity={0.18}
+                stroke={borderCol} strokeWidth={6} strokeOpacity={dark ? 0.18 : 0.28}
               />
             )}
             <rect
