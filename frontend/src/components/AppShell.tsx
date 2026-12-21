@@ -77,15 +77,8 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
 
   const [dark, setDark]           = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsed, setCollapsed]  = useState(() => localStorage.getItem('sh_collapsed') === '1');
   const [toast, setToast]         = useState('');
   const [searchVal, setSearchVal] = useState('');
-
-  const toggleCollapse = () => setCollapsed(c => {
-    const next = !c;
-    localStorage.setItem('sh_collapsed', next ? '1' : '0');
-    return next;
-  });
 
   // Apply theme to <html> so CSS vars kick in
   useEffect(() => {
@@ -138,19 +131,10 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
   return (
     <ThemeContext.Provider value={{ dark, toggle: () => setDark(d => !d) }}>
       <ToastContext.Provider value={{ show: setToast }}>
-        <div className={`sh-app${collapsed ? ' sidebar-collapsed' : ''}`}>
+        <div className="sh-app">
 
           {/* ── Sidebar ─────────────────────────────────────────── */}
           <aside className={`sh-sidebar${mobileOpen ? ' open' : ''}`}>
-
-            {/* Collapse toggle — desktop only */}
-            <button
-              className="sh-collapse-btn"
-              onClick={toggleCollapse}
-              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            >
-              <ChevronRight size={13} />
-            </button>
 
             {/* Brand */}
             <div className="sh-brand">
