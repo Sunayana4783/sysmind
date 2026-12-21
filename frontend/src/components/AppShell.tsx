@@ -171,6 +171,7 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
                     <Link
                       key={name}
                       to={path}
+                      data-label={name}
                       className={`sh-nav-item${currentPage === name ? ' active' : ''}`}
                     >
                       <Icon size={16} />

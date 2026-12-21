@@ -47,12 +47,13 @@
 }
 
 /* ── Sidebar ────────────────────────────────────────────────────────── */
+/* Collapsed: 56px (icons only). Expanded: 252px on hover / .open (mobile). */
 .sh-sidebar {
-  width: 252px;
+  width: 56px;
   flex-shrink: 0;
   background: var(--sh-sidebar);
   border-right: 1px solid var(--sh-line);
-  padding: 22px 15px 16px;
+  padding: 18px 10px 14px;
   display: flex;
   flex-direction: column;
   position: sticky;
@@ -62,8 +63,99 @@
   overflow-x: hidden;
   z-index: 20;
   scrollbar-width: none;
+  transition: width 0.22s cubic-bezier(.4,0,.2,1),
+              padding 0.22s cubic-bezier(.4,0,.2,1);
+  will-change: width;
 }
 .sh-sidebar::-webkit-scrollbar { display: none; }
+
+/* Expand on hover (desktop) */
+@media (min-width: 801px) {
+  .sh-sidebar:hover {
+    width: 252px;
+    padding: 22px 15px 16px;
+  }
+
+  /* Show all text/labels only when expanded */
+  .sh-sidebar:not(:hover) .sh-brand-text,
+  .sh-sidebar:not(:hover) .sh-workspace-info,
+  .sh-sidebar:not(:hover) .sh-workspace > svg,
+  .sh-sidebar:not(:hover) .sh-nav-label,
+  .sh-sidebar:not(:hover) .sh-nav-item span,
+  .sh-sidebar:not(:hover) .sh-nav-badge,
+  .sh-sidebar:not(:hover) .sh-upgrade-card,
+  .sh-sidebar:not(:hover) .sh-user-mini-info,
+  .sh-sidebar:not(:hover) .sh-mobile-close {
+    opacity: 0;
+    width: 0;
+    overflow: hidden;
+    pointer-events: none;
+    transition: opacity 0.12s, width 0.12s;
+  }
+  .sh-sidebar:hover .sh-brand-text,
+  .sh-sidebar:hover .sh-workspace-info,
+  .sh-sidebar:hover .sh-workspace > svg,
+  .sh-sidebar:hover .sh-nav-label,
+  .sh-sidebar:hover .sh-nav-item span,
+  .sh-sidebar:hover .sh-nav-badge,
+  .sh-sidebar:hover .sh-upgrade-card,
+  .sh-sidebar:hover .sh-user-mini-info {
+    opacity: 1;
+    width: auto;
+    overflow: visible;
+    pointer-events: auto;
+    transition: opacity 0.2s 0.1s, width 0.2s;
+  }
+
+  /* Tooltip on icon-only: show nav item text as title on collapsed */
+  .sh-sidebar:not(:hover) .sh-nav-item {
+    justify-content: center;
+    padding: 10px 0;
+    gap: 0;
+    position: relative;
+  }
+  .sh-sidebar:not(:hover) .sh-nav-item:hover::after {
+    content: attr(data-label);
+    position: absolute;
+    left: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--sh-panel);
+    color: var(--sh-text);
+    border: 1px solid var(--sh-line);
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 11px;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* Collapsed workspace/user: show only avatar */
+  .sh-sidebar:not(:hover) .sh-workspace {
+    padding: 7px;
+    justify-content: center;
+    gap: 0;
+  }
+  .sh-sidebar:not(:hover) .sh-brand {
+    padding-bottom: 16px;
+    justify-content: center;
+    gap: 0;
+  }
+  .sh-sidebar:not(:hover) .sh-user-mini {
+    justify-content: center;
+    gap: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .sh-sidebar:not(:hover) .sh-user-mini > button {
+    display: none;
+  }
+  .sh-sidebar:not(:hover) .sh-nav-group {
+    padding: 0;
+  }
+}
 
 /* Brand */
 .sh-brand {
@@ -71,28 +163,34 @@
   align-items: center;
   gap: 10px;
   padding: 0 8px 22px;
+  min-width: 0;
 }
 .sh-brand-mark {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   background: linear-gradient(135deg, #7668ff, #42b5e9);
   display: grid;
   place-items: center;
   color: white;
   flex-shrink: 0;
 }
+.sh-brand-text {
+  overflow: hidden;
+  white-space: nowrap;
+  transition: opacity 0.2s, width 0.2s;
+}
 .sh-brand-text b {
   font-family: 'Manrope', sans-serif;
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 800;
-  letter-spacing: -0.7px;
+  letter-spacing: -0.5px;
   display: block;
   color: var(--sh-text);
 }
 .sh-brand-text small {
-  font-size: 8px;
-  letter-spacing: 1.35px;
+  font-size: 7.5px;
+  letter-spacing: 1.2px;
   color: var(--sh-muted);
 }
 
@@ -101,47 +199,49 @@
   border: 1px solid var(--sh-line);
   background: color-mix(in srgb, var(--sh-panel) 70%, transparent);
   border-radius: 10px;
-  padding: 10px;
+  padding: 8px;
   display: flex;
   align-items: center;
   gap: 9px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
   font-size: 11px;
+  min-width: 0;
+  overflow: hidden;
+  transition: padding 0.22s;
 }
-.sh-workspace-info { flex: 1; }
-.sh-workspace-info b { font-size: 11px; display: block; color: var(--sh-text); }
-.sh-workspace-info small { font-size: 10px; color: var(--sh-muted); }
+.sh-workspace-info { flex: 1; min-width: 0; overflow: hidden; }
+.sh-workspace-info b { font-size: 11px; display: block; color: var(--sh-text); white-space: nowrap; }
+.sh-workspace-info small { font-size: 10px; color: var(--sh-muted); display: block; white-space: nowrap; }
 
 /* Avatar */
 .sh-avatar {
-  width: 29px;
-  height: 29px;
+  width: 28px;
+  height: 28px;
   border-radius: 9px;
   background: linear-gradient(135deg, #7768e9, #42b5e9);
   color: white;
   display: grid;
   place-items: center;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 11px;
   flex-shrink: 0;
 }
 .sh-avatar--round { border-radius: 50%; }
-.sh-avatar--lg {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-}
+.sh-avatar--lg { width: 30px; height: 30px; border-radius: 50%; }
 
 /* Nav groups */
-.sh-nav-group { margin-bottom: 20px; }
+.sh-nav-group { margin-bottom: 18px; overflow: hidden; }
 .sh-nav-label {
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.25px;
   color: var(--sh-muted);
-  padding: 0 11px 9px;
+  padding: 0 10px 8px;
   display: block;
   text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity 0.2s, width 0.2s;
 }
 .sh-nav-item {
   border: 0;
@@ -149,16 +249,18 @@
   color: #98a5bc;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 11px;
+  gap: 11px;
+  padding: 9px 10px;
   border-radius: 8px;
   width: 100%;
   text-align: left;
   font: 500 12px 'DM Sans', sans-serif;
   cursor: pointer;
   margin: 1px 0;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s, color 0.15s, padding 0.22s, gap 0.22s;
   text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
 }
 .sh-nav-item:hover { background: #18243a; color: white; }
 .sh-nav-item.active {
@@ -166,7 +268,7 @@
   color: #c5c0ff;
   box-shadow: inset 2px 0 0 #9385ff;
 }
-.sh-nav-item span { flex: 1; }
+.sh-nav-item span { flex: 1; overflow: hidden; white-space: nowrap; }
 .sh-nav-badge {
   font-size: 8px;
   color: #a8a0ff;
@@ -175,16 +277,20 @@
   border-radius: 4px;
   font-weight: 700;
   letter-spacing: 0.3px;
+  white-space: nowrap;
 }
 
 /* Sidebar bottom */
-.sh-sidebar-bottom { margin-top: auto; padding-top: 8px; }
+.sh-sidebar-bottom { margin-top: auto; padding-top: 8px; overflow: hidden; }
 .sh-upgrade-card {
   background: linear-gradient(145deg, #211e45, #182b43);
   border: 1px solid #39365d;
   border-radius: 11px;
   padding: 13px;
-  margin: 0 3px 16px;
+  margin: 0 3px 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity 0.2s, width 0.2s;
 }
 .sh-upgrade-card b { font-size: 11px; display: block; margin-bottom: 6px; color: var(--sh-text); }
 .sh-upgrade-card p {
@@ -207,15 +313,17 @@
 .sh-user-mini {
   border-top: 1px solid var(--sh-line);
   margin-top: 8px;
-  padding: 14px 5px 0;
+  padding: 12px 4px 0;
   display: flex;
   align-items: center;
   gap: 9px;
   font-size: 10px;
+  overflow: hidden;
+  transition: gap 0.22s, padding 0.22s;
 }
-.sh-user-mini b { display: block; font-size: 10px; }
-.sh-user-mini small { display: block; font-size: 9px; color: var(--sh-muted); margin-top: 2px; }
-.sh-user-mini-info { flex: 1; }
+.sh-user-mini b { display: block; font-size: 10px; white-space: nowrap; }
+.sh-user-mini small { display: block; font-size: 9px; color: var(--sh-muted); margin-top: 2px; white-space: nowrap; }
+.sh-user-mini-info { flex: 1; overflow: hidden; }
 
 /* Mobile close btn */
 .sh-mobile-close {

@@ -184,6 +184,18 @@ const Profile = () => {
         {/* User card */}
         <div className="profile-card">
           <div className="profile-avatar">{initials}</div>
+
+          {/* Name + email block */}
+          <div className="profile-card-info">
+            <p className="profile-card-name">{user?.username ?? 'Learner'}</p>
+            <p className="profile-card-email">{user?.email ?? ''}</p>
+            <div className="profile-card-badges">
+              <span className="profile-badge profile-badge--role">{user?.role ?? 'student'}</span>
+              <span className="profile-badge profile-badge--active">Active</span>
+            </div>
+          </div>
+
+          {/* Detail fields */}
           <div className="profile-fields">
             <div className="profile-field">
               <span className="profile-field__label">Username</span>
