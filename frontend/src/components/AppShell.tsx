@@ -153,7 +153,6 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
               if (group.label === 'Management' && user?.role !== 'admin') return null;
               return (
                 <div className="sh-nav-group" key={group.label}>
-                  <span className="sh-nav-label">{group.label}</span>
                   {group.items.map(({ name, Icon, path, badge }) => (
                     <Link
                       key={name}

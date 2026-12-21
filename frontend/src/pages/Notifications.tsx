@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { notificationAPI } from '../services/api';
-import '../styles/learning-theme.css';
 
 const Notifications: React.FC = () => {
   const navigate = useNavigate();
@@ -30,52 +29,78 @@ const Notifications: React.FC = () => {
   };
 
   return (
-    <AppShell>
-      <div style={{ maxWidth:600, margin:'0 auto', padding:'2rem 1.25rem' }}>
-        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'1.5rem', flexWrap:'wrap', gap:'0.75rem' }}>
-          <div>
-            <h1 style={{ fontSize:'1.6rem', fontWeight:800, color:'var(--l-text)', margin:'0 0 0.3rem' }}>
-              Notifications
-              {unread > 0 && <span style={{ background:'#ef4444', color:'white', fontSize:'0.72rem', fontWeight:800, padding:'0.15rem 0.55rem', borderRadius:999, marginLeft:'0.5rem' }}>{unread}</span>}
-            </h1>
-            <p style={{ color:'var(--l-text-sec)', margin:0 }}>{notifications.length} total</p>
-          </div>
-          {unread > 0 && (
-            <button onClick={markAllRead}
-              style={{ background:'transparent', color:'var(--l-primary)', border:'1.5px solid var(--l-border)', borderRadius:10, padding:'0.5rem 1rem', fontWeight:700, cursor:'pointer', fontSize:'0.82rem' }}>
-              Mark all read
-            </button>
-          )}
+    <AppShell activePage="Notifications">
+      <div className="sh-page-heading">
+        <div>
+          <span className="sh-eyebrow">INBOX</span>
+          <h1>
+            Notifications
+            {unread > 0 && (
+              <span style={{
+                background: '#ef4444', color: 'white',
+                fontSize: 10, fontWeight: 800,
+                padding: '2px 8px', borderRadius: 999, marginLeft: 10,
+                verticalAlign: 'middle',
+              }}>{unread}</span>
+            )}
+          </h1>
+          <p>{notifications.length} total</p>
         </div>
+        {unread > 0 && (
+          <button className="sh-btn-outline" style={{ fontSize: 11 }} onClick={markAllRead}>
+            Mark all read
+          </button>
+        )}
+      </div>
 
-        {loading ? <div style={{ textAlign:'center', padding:'3rem', color:'var(--l-text-sec)' }}>Loading…</div>
-          : notifications.length === 0
-          ? <div style={{ textAlign:'center', padding:'3rem', color:'var(--l-text-sec)' }}>
-              <div style={{ fontSize:'2.5rem', marginBottom:'0.75rem' }}>◑</div>
-              <p>No notifications yet.</p>
-            </div>
-          : notifications.map(n => (
-            <div key={n._id}
-              onClick={() => markRead(n._id, n.ticketId)}
-              style={{
-                background: n.isRead ? 'white' : '#EEE9FF',
-                border: `1.5px solid ${n.isRead ? '#E5E0EF' : '#C4B5FD'}`,
-                borderRadius:14, padding:'1rem 1.25rem', marginBottom:'0.75rem',
-                cursor: n.ticketId ? 'pointer' : 'default', transition:'border-color 0.2s',
-              }}>
-              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
-                <div>
-                  <div style={{ fontWeight: n.isRead ? 600 : 800, color:'var(--l-text)', fontSize:'0.9rem' }}>{n.title}</div>
-                  <div style={{ color:'var(--l-text-sec)', fontSize:'0.82rem', marginTop:2 }}>{n.message}</div>
+      <div style={{ maxWidth: 600 }}>
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--sh-muted)' }}>Loading…</div>
+        ) : notifications.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--sh-muted)' }}>
+            <div style={{ fontSize: '2rem', marginBottom: 10 }}>◑</div>
+            <p style={{ margin: 0 }}>No notifications yet.</p>
+          </div>
+        ) : notifications.map(n => (
+          <div
+            key={n._id}
+            onClick={() => markRead(n._id, n.ticketId)}
+            style={{
+              background: n.isRead ? 'var(--sh-panel)' : 'rgba(147,133,255,0.08)',
+              border: `1px solid ${n.isRead ? 'var(--sh-line)' : 'rgba(147,133,255,0.3)'}`,
+              borderRadius: 11,
+              padding: '12px 16px',
+              marginBottom: 10,
+              cursor: n.ticketId ? 'pointer' : 'default',
+              transition: 'border-color 0.2s, background 0.2s',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+              <div>
+                <div style={{
+                  fontWeight: n.isRead ? 500 : 700,
+                  color: 'var(--sh-text)',
+                  fontSize: 12,
+                  marginBottom: 3,
+                }}>{n.title}</div>
+                <div style={{ color: 'var(--sh-muted)', fontSize: 11, lineHeight: 1.5 }}>{n.message}</div>
+              </div>
+              <div style={{ flexShrink: 0, textAlign: 'right' }}>
+                <div style={{ fontSize: 10, color: 'var(--sh-muted)', whiteSpace: 'nowrap' }}>
+                  {new Date(n.createdAt).toLocaleString()}
                 </div>
-                <div style={{ flexShrink:0, marginLeft:'1rem', textAlign:'right' }}>
-                  <div style={{ fontSize:'0.75rem', color:'#9CA3AF' }}>{new Date(n.createdAt).toLocaleString()}</div>
-                  {!n.isRead && <span style={{ background:'#7C5CFC', color:'white', fontSize:'0.68rem', fontWeight:800, padding:'0.12rem 0.5rem', borderRadius:999, marginTop:4, display:'inline-block' }}>New</span>}
-                </div>
+                {!n.isRead && (
+                  <span style={{
+                    background: 'var(--sh-accent)', color: 'white',
+                    fontSize: 9, fontWeight: 800,
+                    padding: '2px 7px', borderRadius: 999,
+                    marginTop: 5, display: 'inline-block',
+                  }}>New</span>
+                )}
               </div>
             </div>
-          ))
-        }
+          </div>
+        ))}
       </div>
     </AppShell>
   );
