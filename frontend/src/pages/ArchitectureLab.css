@@ -1,51 +1,79 @@
 /* ── Architecture Lab ─────────────────────────────────────────────────── */
 
-/* Scenario tabs */
-.arch2-tabs {
+/* Topic tabs — horizontal scrollable row */
+.arch2-topic-row {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
-.arch2-tab {
+.arch2-topic-btn {
   border: 1px solid var(--sh-line);
   background: var(--sh-panel);
   color: var(--sh-muted);
   border-radius: 7px;
-  padding: 7px 14px;
+  padding: 6px 12px;
   font: 500 11px 'DM Sans', sans-serif;
   cursor: pointer;
+  white-space: nowrap;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
-.arch2-tab:hover { border-color: var(--sh-accent); color: var(--sh-text); }
-.arch2-tab.active {
+.arch2-topic-btn:hover { border-color: var(--sh-accent); color: var(--sh-text); }
+.arch2-topic-btn.active {
   border-color: var(--sh-accent);
+  background: rgba(147,133,255,0.12);
+  color: #c5beff;
+  font-weight: 600;
+}
+
+/* Sub-module tabs */
+.arch2-sub-row {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--sh-line);
+}
+.arch2-sub-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sh-muted);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font: 400 10px 'DM Sans', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s, background 0.15s;
+}
+.arch2-sub-btn:hover { background: rgba(255,255,255,0.05); color: var(--sh-text); }
+.arch2-sub-btn.active {
   background: rgba(147,133,255,0.1);
   color: #c5beff;
   font-weight: 600;
 }
 
-/* Main card — diagram left, explain right */
+/* Main card: diagram left, explanation right */
 .arch2-card {
   display: grid;
-  grid-template-columns: 1fr 320px;
+  grid-template-columns: 1fr 300px;
   gap: 0;
   overflow: hidden;
-  min-height: 300px;
 }
 
 /* Diagram panel */
 .arch2-diagram {
-  padding: 24px 20px;
+  padding: 20px 16px;
   border-right: 1px solid var(--sh-line);
   display: flex;
   align-items: center;
-  background: rgba(10,15,29,0.35);
+  min-height: 280px;
+  background: rgba(10,15,29,0.3);
 }
 
 /* Explanation panel */
 .arch2-explain {
-  padding: 24px 22px;
+  padding: 22px 20px;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -54,43 +82,48 @@
 .arch2-step-num {
   font-size: 9px;
   font-weight: 700;
-  letter-spacing: 1px;
+  letter-spacing: 0.8px;
   color: var(--sh-accent);
   text-transform: uppercase;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .arch2-step-title {
   font-family: 'Manrope', sans-serif;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--sh-text);
   margin: 0;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.2px;
+  line-height: 1.35;
 }
 .arch2-step-desc {
   font-size: 11px;
   line-height: 1.65;
   color: var(--sh-muted);
-  margin: 0 0 20px;
+  margin: 10px 0 18px;
   flex: 1;
 }
 
-/* Controls row */
+/* Controls */
 .arch2-controls {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
 }
-.arch2-step-btns { display: flex; gap: 6px; }
+.arch2-step-btns { display: flex; gap: 5px; }
 .arch2-playing { animation: arch2-pulse 1s ease infinite; }
 @keyframes arch2-pulse {
-  0%,100% { box-shadow: 0 0 0 0 rgba(147,133,255,0.4); }
-  50%      { box-shadow: 0 0 0 6px rgba(147,133,255,0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(147,133,255,0.4); }
+  50%       { box-shadow: 0 0 0 6px rgba(147,133,255,0); }
 }
 
 /* Step dots */
-.arch2-dots { display: flex; gap: 6px; }
+.arch2-dots { display: flex; gap: 5px; flex-wrap: wrap; }
 .arch2-dot {
   width: 7px;
   height: 7px;
@@ -98,8 +131,8 @@
   border: none;
   background: var(--sh-line);
   cursor: pointer;
-  transition: background 0.2s, transform 0.15s;
   padding: 0;
+  transition: background 0.2s, transform 0.15s;
 }
 .arch2-dot.active { background: var(--sh-accent); transform: scale(1.3); }
 .arch2-dot:hover  { background: var(--sh-muted); }
@@ -107,5 +140,16 @@
 /* Responsive */
 @media (max-width: 860px) {
   .arch2-card { grid-template-columns: 1fr; }
-  .arch2-diagram { border-right: none; border-bottom: 1px solid var(--sh-line); }
+  .arch2-diagram { border-right: none; border-bottom: 1px solid var(--sh-line); min-height: 220px; }
+  .arch2-explain { padding: 16px; }
+}
+@media (max-width: 600px) {
+  .arch2-topic-row, .arch2-sub-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .arch2-topic-row::-webkit-scrollbar,
+  .arch2-sub-row::-webkit-scrollbar { display: none; }
 }

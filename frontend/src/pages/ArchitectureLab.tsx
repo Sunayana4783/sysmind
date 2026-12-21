@@ -1,286 +1,240 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, Play, Square } from 'lucide-react';
+import { Play, Square, ArrowRight, BookOpen } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import { type FlowDef, type FlowStep, C } from '../components/HLDFlow';
+
+// ── Import all 14 flow maps ───────────────────────────────────────────────────
+import { cachingFlowMap }           from '../components/flows/cachingFlows';
+import { loadBalancingFlowMap }     from '../components/flows/loadBalancingFlows';
+import { systemArchFlowMap }        from '../components/flows/systemArchFlows';
+import { scalabilityFlowMap }       from '../components/flows/scalabilityFlows';
+import { databaseFlowMap }          from '../components/flows/databaseFlows';
+import { microservicesFlowMap }     from '../components/flows/microservicesFlows';
+import { apiGatewayFlowMap }        from '../components/flows/apiGatewayFlows';
+import { messageQueueFlowMap }      from '../components/flows/messageQueueFlows';
+import { cdnFlowMap }               from '../components/flows/cdnFlows';
+import { distributedSystemsFlowMap } from '../components/flows/distributedSystemsFlows';
+import { reliabilityFlowMap }       from '../components/flows/reliabilityFlows';
+import { estimationFlowMap }        from '../components/flows/estimationFlows';
+import { realtimeFlowMap }          from '../components/flows/realtimeFlows';
+import { observabilityFlowMap }     from '../components/flows/observabilityFlows';
 import './ArchitectureLab.css';
 
-// ── Scenario definitions ──────────────────────────────────────────────────
-interface Step {
-  id: string;
-  label: string;
-  description: string;
-  activeNodes: string[];   // node ids to highlight
-  activeEdges: string[];   // edge ids to highlight
-}
-
-interface Scenario {
-  id: string;
-  label: string;
-  nodes: { id: string; label: string; sub: string; col: number; row: number; type: string }[];
-  edges: { id: string; from: string; to: string; label: string }[];
-  steps: Step[];
-  learnPath: string;
-}
-
-const SCENARIOS: Scenario[] = [
-  {
-    id: 'load-balancing',
-    label: 'Round-robin load balancing',
-    learnPath: '/learning/hld/load-balancing',
-    nodes: [
-      { id: 'client',  label: 'Client',         sub: 'Sends request',      col: 0, row: 1, type: 'client'  },
-      { id: 'lb',      label: 'Load Balancer',   sub: 'Distributes traffic', col: 1, row: 1, type: 'gateway' },
-      { id: 'srv1',    label: 'Server 01',       sub: 'Handles request',    col: 2, row: 0, type: 'server'  },
-      { id: 'srv2',    label: 'Server 02',       sub: 'Standby',           col: 2, row: 1, type: 'server'  },
-      { id: 'srv3',    label: 'Server 03',       sub: 'Standby',           col: 2, row: 2, type: 'server'  },
-    ],
-    edges: [
-      { id: 'e1', from: 'client', to: 'lb',   label: 'HTTPS' },
-      { id: 'e2', from: 'lb',    to: 'srv1',  label: 'Route' },
-      { id: 'e3', from: 'lb',    to: 'srv2',  label: 'Route' },
-      { id: 'e4', from: 'lb',    to: 'srv3',  label: 'Route' },
-    ],
-    steps: [
-      {
-        id: 's1', label: 'Client sends request',
-        description: "A user's browser sends an HTTPS request. It doesn't know which server will handle it — it only talks to a single entry point.",
-        activeNodes: ['client'], activeEdges: [],
-      },
-      {
-        id: 's2', label: 'Request reaches Load Balancer',
-        description: 'The request arrives at the Load Balancer. It inspects the current server health and applies the round-robin algorithm to pick the next server in rotation.',
-        activeNodes: ['client', 'lb'], activeEdges: ['e1'],
-      },
-      {
-        id: 's3', label: 'Traffic routed to Server 01',
-        description: 'Server 01 is next in the round-robin queue, so the LB forwards the request. Servers 02 and 03 remain idle — ready for the next two requests.',
-        activeNodes: ['lb', 'srv1'], activeEdges: ['e2'],
-      },
-      {
-        id: 's4', label: 'Response returns to client',
-        description: 'Server 01 processes the request and sends the response back through the Load Balancer to the client. The client never knew another server existed.',
-        activeNodes: ['srv1', 'lb', 'client'], activeEdges: ['e1', 'e2'],
-      },
-    ],
-  },
-  {
-    id: 'api-gateway',
-    label: 'API gateway with microservices',
-    learnPath: '/learning/hld/api-gateway',
-    nodes: [
-      { id: 'client',  label: 'Client',          sub: 'Sends request',   col: 0, row: 1, type: 'client'  },
-      { id: 'gw',      label: 'API Gateway',      sub: 'Single entry',   col: 1, row: 1, type: 'gateway' },
-      { id: 'users',   label: 'User Service',     sub: '/api/users',     col: 2, row: 0, type: 'server'  },
-      { id: 'orders',  label: 'Order Service',    sub: '/api/orders',    col: 2, row: 1, type: 'server'  },
-      { id: 'payment', label: 'Payment Service',  sub: '/api/payment',   col: 2, row: 2, type: 'server'  },
-    ],
-    edges: [
-      { id: 'e1', from: 'client',  to: 'gw',      label: 'HTTPS' },
-      { id: 'e2', from: 'gw',      to: 'users',   label: 'Route' },
-      { id: 'e3', from: 'gw',      to: 'orders',  label: 'Route' },
-      { id: 'e4', from: 'gw',      to: 'payment', label: 'Route' },
-    ],
-    steps: [
-      {
-        id: 's1', label: 'Client sends request',
-        description: 'The client calls a single URL — the API Gateway. It doesn\'t know there are three separate services behind it.',
-        activeNodes: ['client'], activeEdges: [],
-      },
-      {
-        id: 's2', label: 'Gateway authenticates',
-        description: 'The API Gateway validates the JWT token, checks rate limits, and logs the request — all before forwarding it to any service.',
-        activeNodes: ['gw'], activeEdges: ['e1'],
-      },
-      {
-        id: 's3', label: 'Route to Order Service',
-        description: 'The request path is /api/orders, so the Gateway routes it specifically to the Order Service. The other services are not involved.',
-        activeNodes: ['gw', 'orders'], activeEdges: ['e3'],
-      },
-      {
-        id: 's4', label: 'Response back to client',
-        description: 'Order Service responds, the Gateway optionally transforms the response, and returns it to the client. Full decoupling achieved.',
-        activeNodes: ['orders', 'gw', 'client'], activeEdges: ['e1', 'e3'],
-      },
-    ],
-  },
-  {
-    id: 'caching',
-    label: 'Cache-aside request flow',
-    learnPath: '/learning/hld/caching',
-    nodes: [
-      { id: 'client', label: 'App Server',  sub: 'Handles logic',  col: 0, row: 1, type: 'client'  },
-      { id: 'cache',  label: 'Redis Cache', sub: 'Key-value store', col: 1, row: 0, type: 'gateway' },
-      { id: 'db',     label: 'Database',    sub: 'Source of truth', col: 1, row: 2, type: 'server'  },
-    ],
-    edges: [
-      { id: 'e1', from: 'client', to: 'cache', label: 'GET key' },
-      { id: 'e2', from: 'client', to: 'db',    label: 'Query' },
-      { id: 'e3', from: 'db',     to: 'cache', label: 'Populate' },
-    ],
-    steps: [
-      {
-        id: 's1', label: 'App checks cache first',
-        description: 'On every read, the application checks Redis first. If the key exists (cache hit), it returns immediately without touching the database — sub-millisecond latency.',
-        activeNodes: ['client', 'cache'], activeEdges: ['e1'],
-      },
-      {
-        id: 's2', label: 'Cache miss — query DB',
-        description: 'The key isn\'t in Redis (cache miss). The app falls back to the database. This is slower but always returns fresh data.',
-        activeNodes: ['client', 'db'], activeEdges: ['e2'],
-      },
-      {
-        id: 's3', label: 'Populate the cache',
-        description: 'After reading from the database, the app writes the result into Redis with a TTL (time-to-live). Future reads hit the cache until the TTL expires.',
-        activeNodes: ['db', 'cache'], activeEdges: ['e3'],
-      },
-      {
-        id: 's4', label: 'Next request — cache hit',
-        description: 'The next identical request hits Redis and returns instantly. The database is not involved at all. This is the full cache-aside cycle.',
-        activeNodes: ['client', 'cache'], activeEdges: ['e1'],
-      },
-    ],
-  },
+// ── Topic catalogue ──────────────────────────────────────────────────────────
+const TOPICS: { id: string; label: string; path: string; map: Record<string, FlowDef> }[] = [
+  { id: 'caching',      label: 'Caching',           path: '/learning/hld/caching',              map: cachingFlowMap },
+  { id: 'load-bal',     label: 'Load Balancing',     path: '/learning/hld/load-balancing',       map: loadBalancingFlowMap },
+  { id: 'sys-arch',     label: 'System Architecture',path: '/learning/hld/system-architecture',  map: systemArchFlowMap },
+  { id: 'scalability',  label: 'Scalability',         path: '/learning/hld/scalability',          map: scalabilityFlowMap },
+  { id: 'database',     label: 'Database Design',     path: '/learning/hld/database-design',      map: databaseFlowMap },
+  { id: 'microsvcs',    label: 'Microservices',       path: '/learning/hld/microservices',        map: microservicesFlowMap },
+  { id: 'api-gw',       label: 'API Gateway',         path: '/learning/hld/api-gateway',          map: apiGatewayFlowMap },
+  { id: 'msg-queues',   label: 'Message Queues',      path: '/learning/hld/message-queues',       map: messageQueueFlowMap },
+  { id: 'cdn',          label: 'CDN',                 path: '/learning/hld/cdn',                  map: cdnFlowMap },
+  { id: 'dist-sys',     label: 'Distributed Systems', path: '/learning/hld/distributed-systems',  map: distributedSystemsFlowMap },
+  { id: 'reliability',  label: 'Reliability',         path: '/learning/hld/reliability-patterns', map: reliabilityFlowMap },
+  { id: 'estimation',   label: 'Estimation',          path: '/learning/hld/estimation-capacity',  map: estimationFlowMap },
+  { id: 'realtime',     label: 'Real-time',           path: '/learning/hld/realtime-streaming',   map: realtimeFlowMap },
+  { id: 'observability',label: 'Observability',       path: '/learning/hld/observability-slos',   map: observabilityFlowMap },
 ];
 
-// ── SVG diagram ──────────────────────────────────────────────────────────
-const NODE_W = 110;
-const NODE_H = 56;
-const COL_W  = 190;
-const ROW_H  = 90;
-const PAD    = 20;
+// ── SVG flow renderer ────────────────────────────────────────────────────────
+// Scales existing FlowDef positions into an SVG viewBox
+const NODE_W = 100;
+const NODE_H = 52;
+const PAD    = 24;
 
-function nodePos(col: number, row: number, totalRows: number) {
-  const x = PAD + col * COL_W;
-  const y = PAD + row * ROW_H + (totalRows === 1 ? ROW_H : 0);
-  return { x, y, cx: x + NODE_W / 2, cy: y + NODE_H / 2 };
+function computeViewBox(def: FlowDef) {
+  const xs = def.nodes.map(n => n.position.x);
+  const ys = def.nodes.map(n => n.position.y);
+  const minX = Math.min(...xs) - PAD;
+  const minY = Math.min(...ys) - PAD;
+  const maxX = Math.max(...xs) + NODE_W + PAD;
+  const maxY = Math.max(...ys) + NODE_H + PAD;
+  return { minX, minY, w: maxX - minX, h: maxY - minY };
 }
 
-const NODE_COLORS: Record<string, { fill: string; stroke: string; icon: string }> = {
-  client:  { fill: 'rgba(147,133,255,0.1)', stroke: '#9385ff', icon: '#9385ff' },
-  gateway: { fill: 'rgba(107,160,255,0.1)', stroke: '#7ba8ff', icon: '#7ba8ff' },
-  server:  { fill: 'rgba(88,203,161,0.1)',  stroke: '#72d8b2', icon: '#72d8b2' },
-};
+// Convert sourceHandle/targetHandle strings to actual cx/cy offsets
+function handleOffset(handle: string, nw: number, nh: number): [number, number] {
+  switch (handle) {
+    case 'right': case 'right-t': return [nw, nh / 2];
+    case 'left':  case 'left-s':  return [0,  nh / 2];
+    case 'top':   case 'top-s':   return [nw / 2, 0];
+    case 'bottom':case 'bottom-t':return [nw / 2, nh];
+    default: return [nw, nh / 2];
+  }
+}
 
-const ACTIVE_NODE: Record<string, { fill: string; stroke: string }> = {
-  client:  { fill: 'rgba(147,133,255,0.28)', stroke: '#c5beff' },
-  gateway: { fill: 'rgba(107,160,255,0.28)', stroke: '#b8d8ff' },
-  server:  { fill: 'rgba(88,203,161,0.28)',  stroke: '#a8f0d8' },
-};
+const FlowDiagram: React.FC<{
+  def: FlowDef;
+  step: FlowStep;
+}> = ({ def, step }) => {
+  const vb = useMemo(() => computeViewBox(def), [def]);
 
-const ArchDiagram: React.FC<{
-  scenario: Scenario;
-  activeNodes: string[];
-  activeEdges: string[];
-}> = ({ scenario, activeNodes, activeEdges }) => {
-  const rows = Math.max(...scenario.nodes.map(n => n.row)) + 1;
-  const cols = Math.max(...scenario.nodes.map(n => n.col)) + 1;
-  const svgW = PAD * 2 + cols * COL_W;
-  const svgH = PAD * 2 + rows * ROW_H + NODE_H;
-
-  const positions: Record<string, { x: number; y: number; cx: number; cy: number }> = {};
-  scenario.nodes.forEach(n => { positions[n.id] = nodePos(n.col, n.row, rows); });
+  // Map node id -> position
+  const positions = useMemo(() => {
+    const m: Record<string, { x: number; y: number }> = {};
+    def.nodes.forEach(n => { m[n.id] = n.position; });
+    return m;
+  }, [def]);
 
   return (
-    <svg viewBox={`0 0 ${svgW} ${svgH}`} width="100%" style={{ maxHeight: 320, display: 'block' }}>
-      {/* Grid dots */}
+    <svg
+      viewBox={`${vb.minX} ${vb.minY} ${vb.w} ${vb.h}`}
+      preserveAspectRatio="xMidYMid meet"
+      style={{ width: '100%', maxHeight: 320, display: 'block' }}
+    >
+      {/* grid dots */}
       <defs>
-        <pattern id="grid" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
-          <circle cx="1" cy="1" r="0.8" fill="rgba(255,255,255,0.05)" />
+        <pattern id="arch-grid" x="0" y="0" width="22" height="22" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="0.9" fill="rgba(255,255,255,0.045)" />
         </pattern>
+        <marker id="arch-arrow-active" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#9385ff" />
+        </marker>
+        <marker id="arch-arrow-idle" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="rgba(255,255,255,0.12)" />
+        </marker>
       </defs>
-      <rect width="100%" height="100%" fill="url(#grid)" rx="10" />
+      <rect
+        x={vb.minX} y={vb.minY} width={vb.w} height={vb.h}
+        fill="url(#arch-grid)" rx="10"
+      />
 
       {/* Edges */}
-      {scenario.edges.map(e => {
-        const from = positions[e.from];
-        const to   = positions[e.to];
-        if (!from || !to) return null;
-        const isActive = activeEdges.includes(e.id);
-        // draw from right/left center of nodes
-        const x1 = from.x + (from.cx < to.cx ? NODE_W : 0);
-        const y1 = from.cy;
-        const x2 = to.x + (to.cx > from.cx ? 0 : NODE_W);
-        const y2 = to.cy;
+      {def.edges.map(e => {
+        const fp = positions[e.source];
+        const tp = positions[e.target];
+        if (!fp || !tp) return null;
+
+        const isActive = step.animatedEdges.includes(e.id);
+        const edgeCol = isActive
+          ? (step.edgeColor?.[e.id] ?? '#9385ff')
+          : 'rgba(255,255,255,0.1)';
+
+        const [ox1, oy1] = handleOffset(e.sourceHandle, NODE_W, NODE_H);
+        const [ox2, oy2] = handleOffset(e.targetHandle, NODE_W, NODE_H);
+        const x1 = fp.x + ox1, y1 = fp.y + oy1;
+        const x2 = tp.x + ox2, y2 = tp.y + oy2;
         const mx = (x1 + x2) / 2;
+        const d = `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+        const midX = (x1 + x2) / 2;
+        const midY = (y1 + y2) / 2;
+
         return (
           <g key={e.id}>
             <path
-              d={`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`}
+              d={d}
               fill="none"
-              stroke={isActive ? '#9385ff' : 'rgba(255,255,255,0.1)'}
+              stroke={edgeCol}
               strokeWidth={isActive ? 2 : 1}
-              strokeDasharray={isActive ? '5 3' : undefined}
-              style={isActive ? { animation: 'dash-move 0.6s linear infinite' } : undefined}
+              strokeDasharray={isActive ? '6 3' : undefined}
+              markerEnd={isActive ? 'url(#arch-arrow-active)' : 'url(#arch-arrow-idle)'}
+              style={isActive ? { animation: 'lab-dash 0.5s linear infinite' } : undefined}
             />
-            {/* Arrow */}
-            <polygon
-              points={`${x2},${y2} ${x2 - 7},${y2 - 4} ${x2 - 7},${y2 + 4}`}
-              fill={isActive ? '#9385ff' : 'rgba(255,255,255,0.15)'}
-            />
-            {/* Label */}
-            <text x={mx} y={(y1 + y2) / 2 - 5} textAnchor="middle"
-              fontSize="8" fill={isActive ? '#c5beff' : 'rgba(255,255,255,0.3)'} fontFamily="DM Sans,sans-serif">
-              {e.label}
-            </text>
+            {e.label && (
+              <text
+                x={midX} y={midY - 4}
+                textAnchor="middle"
+                fontSize="8"
+                fill={isActive ? '#c5beff' : 'rgba(255,255,255,0.22)'}
+                fontFamily="DM Sans,sans-serif"
+              >{e.label}</text>
+            )}
           </g>
         );
       })}
 
       {/* Nodes */}
-      {scenario.nodes.map(n => {
-        const pos = positions[n.id];
-        const isActive = activeNodes.includes(n.id);
-        const c = isActive ? ACTIVE_NODE[n.type] : NODE_COLORS[n.type];
+      {def.nodes.map(n => {
+        const p = positions[n.id];
+        if (!p) return null;
+        const isActive = step.activeNodes.includes(n.id);
+        const override = step.nodeOverride?.[n.id];
+        const hit  = isActive && (override?.hit  ?? false);
+        const miss = isActive && (override?.miss ?? false);
+        const warn = isActive && (override?.warn ?? false);
+
+        const borderCol = warn ? C.orange : miss ? C.red : hit ? C.green
+          : isActive ? C.primary : 'rgba(255,255,255,0.12)';
+        const fillCol   = warn ? 'rgba(249,115,22,0.15)' : miss ? 'rgba(220,38,38,0.15)' : hit ? 'rgba(34,197,94,0.15)'
+          : isActive ? 'rgba(124,92,252,0.15)' : 'rgba(255,255,255,0.03)';
+
         return (
           <g key={n.id}>
+            {/* Glow ring for active */}
+            {isActive && (
+              <rect
+                x={p.x - 3} y={p.y - 3}
+                width={NODE_W + 6} height={NODE_H + 6}
+                rx={13} fill="transparent"
+                stroke={borderCol} strokeWidth={6} strokeOpacity={0.18}
+              />
+            )}
             <rect
-              x={pos.x} y={pos.y}
+              x={p.x} y={p.y}
               width={NODE_W} height={NODE_H}
-              rx={10} ry={10}
-              fill={c.fill}
-              stroke={c.stroke}
+              rx={10}
+              fill={fillCol}
+              stroke={borderCol}
               strokeWidth={isActive ? 1.5 : 1}
             />
-            {isActive && (
-              <rect x={pos.x} y={pos.y} width={NODE_W} height={NODE_H} rx={10} ry={10}
-                fill="transparent" stroke={c.stroke} strokeWidth={6} strokeOpacity={0.15} />
+            {/* Icon area */}
+            <foreignObject x={p.x + 6} y={p.y + 6} width={28} height={28}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28 }}>
+                {n.icon(isActive, override)}
+              </div>
+            </foreignObject>
+            {/* Label */}
+            <text
+              x={p.x + 40} y={p.y + 20}
+              fontSize="10" fontWeight="700"
+              fill={isActive ? '#edf1fa' : '#8898b8'}
+              fontFamily="Manrope,sans-serif"
+            >{n.label}</text>
+            {n.sublabel && (
+              <text
+                x={p.x + 40} y={p.y + 33}
+                fontSize="8"
+                fill={isActive ? '#a8b8d8' : 'rgba(136,152,184,0.5)'}
+                fontFamily="DM Sans,sans-serif"
+              >{n.sublabel}</text>
             )}
-            <text x={pos.cx} y={pos.y + 24} textAnchor="middle"
-              fontSize="11" fontWeight="700" fill={isActive ? '#edf1fa' : '#8898b8'} fontFamily="Manrope,sans-serif">
-              {n.label}
-            </text>
-            <text x={pos.cx} y={pos.y + 38} textAnchor="middle"
-              fontSize="8.5" fill={isActive ? '#a8b8d8' : 'rgba(136,152,184,0.6)'} fontFamily="DM Sans,sans-serif">
-              {n.sub}
-            </text>
           </g>
         );
       })}
+
+      <style>{`
+        @keyframes lab-dash { to { stroke-dashoffset: -18; } }
+      `}</style>
     </svg>
   );
 };
 
-// ── Page ──────────────────────────────────────────────────────────────────
+// ── Main page ────────────────────────────────────────────────────────────────
 const ArchitectureLab: React.FC = () => {
   const navigate = useNavigate();
-  const [scenarioIdx, setScenarioIdx] = useState(0);
-  const [stepIdx, setStepIdx]         = useState(0);
-  const [playing, setPlaying]         = useState(false);
+  const [topicIdx,    setTopicIdx]    = useState(0);
+  const [subIdx,      setSubIdx]      = useState(0);
+  const [stepIdx,     setStepIdx]     = useState(0);
+  const [playing,     setPlaying]     = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const scenario = SCENARIOS[scenarioIdx];
-  const step     = scenario.steps[stepIdx];
+  const topic  = TOPICS[topicIdx];
+  const subKeys = Object.keys(topic.map);
+  const subKey  = subKeys[subIdx];
+  const def     = topic.map[subKey] as FlowDef;
+  const steps   = def?.steps ?? [];
+  const step    = steps[stepIdx] ?? steps[0];
 
-  const changeScenario = (i: number) => {
-    setScenarioIdx(i); setStepIdx(0); setPlaying(false);
+  const changeTopic = (i: number) => {
+    setTopicIdx(i); setSubIdx(0); setStepIdx(0); setPlaying(false);
     if (timer.current) clearInterval(timer.current);
   };
-
-  const advance = () => {
-    setStepIdx(i => {
-      if (i + 1 >= scenario.steps.length) { setPlaying(false); return i; }
-      return i + 1;
-    });
+  const changeSub = (i: number) => {
+    setSubIdx(i); setStepIdx(0); setPlaying(false);
+    if (timer.current) clearInterval(timer.current);
   };
 
   const togglePlay = () => {
@@ -288,68 +242,85 @@ const ArchitectureLab: React.FC = () => {
       setPlaying(false);
       if (timer.current) clearInterval(timer.current);
     } else {
-      if (stepIdx >= scenario.steps.length - 1) setStepIdx(0);
+      if (stepIdx >= steps.length - 1) setStepIdx(0);
       setPlaying(true);
     }
   };
 
   useEffect(() => {
-    if (playing) {
-      timer.current = setInterval(() => {
-        setStepIdx(i => {
-          if (i + 1 >= scenario.steps.length) {
-            setPlaying(false);
-            clearInterval(timer.current!);
-            return i;
-          }
-          return i + 1;
-        });
-      }, 2200);
-    }
+    if (!playing) return;
+    timer.current = setInterval(() => {
+      setStepIdx(i => {
+        if (i + 1 >= steps.length) {
+          setPlaying(false);
+          clearInterval(timer.current!);
+          return i;
+        }
+        return i + 1;
+      });
+    }, 2400);
     return () => { if (timer.current) clearInterval(timer.current); };
-  }, [playing, scenario.steps.length]);
+  }, [playing, steps.length]);
 
-  // Reset on scenario change
-  useEffect(() => { setStepIdx(0); setPlaying(false); }, [scenarioIdx]);
+  // Reset step on sub-module change
+  useEffect(() => { setStepIdx(0); setPlaying(false); }, [subKey]);
+
+  if (!def || !step) {
+    return (
+      <AppShell activePage="Architecture lab">
+        <div style={{ padding: 40, color: 'var(--sh-muted)' }}>Loading...</div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell activePage="Architecture lab">
+      {/* Heading */}
       <div className="sh-page-heading">
         <div>
           <span className="sh-eyebrow">HANDS-ON PLAYGROUND</span>
           <h1>Architecture lab</h1>
-          <p>Step through animated request flows and understand what happens at each stage.</p>
+          <p>Step through animated flows for all 14 HLD modules. See exactly what happens at each stage.</p>
         </div>
-        <span className="sh-pill green-dot">Interactive</span>
+        <span className="sh-pill green-dot">{TOPICS.length} modules · {subKeys.length} flows</span>
       </div>
 
-      {/* Scenario tabs */}
-      <div className="arch2-tabs">
-        {SCENARIOS.map((s, i) => (
-          <button key={s.id}
-            className={`arch2-tab${scenarioIdx === i ? ' active' : ''}`}
-            onClick={() => changeScenario(i)}>
-            {s.label}
-          </button>
+      {/* Topic tabs — horizontal scroll */}
+      <div className="arch2-topic-row">
+        {TOPICS.map((t, i) => (
+          <button
+            key={t.id}
+            className={`arch2-topic-btn${topicIdx === i ? ' active' : ''}`}
+            onClick={() => changeTopic(i)}
+          >{t.label}</button>
         ))}
       </div>
 
-      {/* Main card */}
+      {/* Sub-module tabs */}
+      <div className="arch2-sub-row">
+        {subKeys.map((k, i) => (
+          <button
+            key={k}
+            className={`arch2-sub-btn${subIdx === i ? ' active' : ''}`}
+            onClick={() => changeSub(i)}
+          >{k}</button>
+        ))}
+      </div>
+
+      {/* Main card: diagram + explain */}
       <div className="sh-card arch2-card">
 
-        {/* SVG diagram */}
+        {/* Diagram */}
         <div className="arch2-diagram">
-          <ArchDiagram
-            scenario={scenario}
-            activeNodes={step.activeNodes}
-            activeEdges={step.activeEdges}
-          />
+          <FlowDiagram def={def} step={step} />
         </div>
 
-        {/* Step explanation */}
+        {/* Step panel */}
         <div className="arch2-explain">
           <div className="arch2-step-header">
-            <div className="arch2-step-num">Step {stepIdx + 1} / {scenario.steps.length}</div>
+            <div className="arch2-step-num">
+              {subKey} &nbsp;·&nbsp; Step {stepIdx + 1} / {steps.length}
+            </div>
             <h3 className="arch2-step-title">{step.label}</h3>
           </div>
           <p className="arch2-step-desc">{step.description}</p>
@@ -362,31 +333,27 @@ const ArchitectureLab: React.FC = () => {
             >
               {playing
                 ? <><Square size={12} fill="currentColor" /> Pause</>
-                : stepIdx >= scenario.steps.length - 1
+                : stepIdx >= steps.length - 1
                   ? <><Play size={12} fill="currentColor" /> Replay</>
-                  : <><Play size={12} fill="currentColor" /> {stepIdx === 0 ? 'Play' : 'Resume'}</>
-              }
+                  : <><Play size={12} fill="currentColor" /> {stepIdx === 0 ? 'Play' : 'Resume'}</>}
             </button>
-
             <div className="arch2-step-btns">
               <button
-                className="sh-btn-outline"
-                style={{ padding: '7px 12px', fontSize: 10 }}
+                className="sh-btn-outline" style={{ padding: '7px 11px', fontSize: 10 }}
                 disabled={stepIdx === 0}
                 onClick={() => { setPlaying(false); setStepIdx(i => Math.max(0, i - 1)); }}
-              >← Prev</button>
+              >&#8592; Prev</button>
               <button
-                className="sh-btn-outline"
-                style={{ padding: '7px 12px', fontSize: 10 }}
-                disabled={stepIdx >= scenario.steps.length - 1}
-                onClick={() => { setPlaying(false); advance(); }}
-              >Next →</button>
+                className="sh-btn-outline" style={{ padding: '7px 11px', fontSize: 10 }}
+                disabled={stepIdx >= steps.length - 1}
+                onClick={() => { setPlaying(false); setStepIdx(i => Math.min(steps.length - 1, i + 1)); }}
+              >Next &#8594;</button>
             </div>
           </div>
 
           {/* Step dots */}
           <div className="arch2-dots">
-            {scenario.steps.map((_, i) => (
+            {steps.map((_, i) => (
               <button
                 key={i}
                 className={`arch2-dot${stepIdx === i ? ' active' : ''}`}
@@ -397,20 +364,15 @@ const ArchitectureLab: React.FC = () => {
         </div>
       </div>
 
-      {/* Deep-dive link */}
+      {/* Deep-dive */}
       <div style={{ marginTop: 14 }}>
         <button className="sh-btn-outline" style={{ fontSize: 11 }}
-          onClick={() => navigate(scenario.learnPath)}>
-          <BookOpen size={13} /> Go deeper — open full module
+          onClick={() => navigate(topic.path)}>
+          <BookOpen size={13} />
+          Open full {topic.label} module
           <ArrowRight size={13} />
         </button>
       </div>
-
-      <style>{`
-        @keyframes dash-move {
-          to { stroke-dashoffset: -16; }
-        }
-      `}</style>
     </AppShell>
   );
 };
