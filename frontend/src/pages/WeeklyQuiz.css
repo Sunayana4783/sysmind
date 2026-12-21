@@ -651,3 +651,6 @@
     display: none; /* hide question map on small screens */
   }
 }
+
+/* Shell integration — remove double padding when inside AppShell */
+.wq-page--shell { padding-top: 0; }

@@ -2,9 +2,8 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import LearningNav from '../components/LearningNav';
+import AppShell from '../components/AppShell';
 import { aiApi } from '../services/api';
-import '../styles/learning-theme.css';
 import './WeeklyQuiz.css';
 
 // Compute current Mon-Fri week range on the client
@@ -297,7 +296,9 @@ export default function WeeklyQuiz() {
   const q = quiz?.questions[current];
 
   return (
-    <div className="learn-root" ref={quizContainerRef}>
+    <>
+      {/* Fixed overlays — must be OUTSIDE AppShell to cover full viewport */}
+      <div ref={quizContainerRef} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 0 }} />
 
       {/* FLAG POPUP */}
       {showFlagPopup && (
@@ -336,9 +337,8 @@ export default function WeeklyQuiz() {
         <div className="wq-flag-badge">Flagged ({flagCount})</div>
       )}
 
-      <LearningNav />
-      <div className="wq-page">
-
+      <AppShell activePage="Quizzes">
+      <div className="wq-page wq-page--shell">
         {/* LOCKED — not Saturday/Sunday */}
         {!QUIZ_AVAIL.available && (
           <div className="wq-ready-card">
@@ -615,6 +615,7 @@ export default function WeeklyQuiz() {
         )}
         </>)}
       </div>
-    </div>
+      </AppShell>
+    </>
   );
 }

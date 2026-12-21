@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import LearningNav from '../components/LearningNav';
+import AppShell from '../components/AppShell';
 import { feedbackAPI } from '../services/api';
 import '../styles/learning-theme.css';
 
@@ -34,8 +34,7 @@ const FeedbackPage: React.FC = () => {
   };
 
   return (
-    <div className="learn-root">
-      <LearningNav />
+    <AppShell>
       <div style={{ maxWidth:600, margin:'0 auto', padding:'2rem 1.25rem' }}>
         <div style={{ marginBottom:'1.5rem' }}>
           <h1 style={{ fontSize:'1.6rem', fontWeight:800, color:'var(--l-text)', margin:'0 0 0.3rem' }}>Feedback & Support</h1>
@@ -94,7 +93,7 @@ const FeedbackPage: React.FC = () => {
           </div>
         </form>
       </div>
-    </div>
+    </AppShell>
   );
 };
 

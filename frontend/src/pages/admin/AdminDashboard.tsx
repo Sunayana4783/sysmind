@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import AdminNav from '../../components/AdminNav';
+import AppShell from '../../components/AppShell';
 import { adminAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import './Admin.css';
@@ -34,8 +34,7 @@ const AdminDashboard: React.FC = () => {
   ];
 
   return (
-    <div style={{ minHeight:'100vh', background:'#F8FAFC' }}>
-      <AdminNav />
+    <AppShell activePage="Admin overview">
       <main className="adm-page">
         <div className="adm-page__header">
           <h1 className="adm-page__title">Admin Overview</h1>
@@ -76,7 +75,7 @@ const AdminDashboard: React.FC = () => {
           </>
         )}
       </main>
-    </div>
+    </AppShell>
   );
 };
 

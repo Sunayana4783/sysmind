@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import LearningNav from '../components/LearningNav';
+import AppShell from '../components/AppShell';
 import { feedbackAPI } from '../services/api';
 import '../styles/learning-theme.css';
 
@@ -41,8 +41,7 @@ const MyReports: React.FC = () => {
   }, []);
 
   return (
-    <div className="learn-root">
-      <LearningNav />
+    <AppShell>
       <div style={{ maxWidth:640, margin:'0 auto', padding:'2rem 1.25rem' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'1.5rem' }}>
           <div>
@@ -64,7 +63,7 @@ const MyReports: React.FC = () => {
           : tickets.map(t => <TicketRow key={t._id} ticket={t}/>)
         }
       </div>
-    </div>
+    </AppShell>
   );
 };
 

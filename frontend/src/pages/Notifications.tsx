@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import LearningNav from '../components/LearningNav';
+import AppShell from '../components/AppShell';
 import { notificationAPI } from '../services/api';
 import '../styles/learning-theme.css';
 
@@ -30,8 +30,7 @@ const Notifications: React.FC = () => {
   };
 
   return (
-    <div className="learn-root">
-      <LearningNav />
+    <AppShell>
       <div style={{ maxWidth:600, margin:'0 auto', padding:'2rem 1.25rem' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'1.5rem', flexWrap:'wrap', gap:'0.75rem' }}>
           <div>
@@ -78,7 +77,7 @@ const Notifications: React.FC = () => {
           ))
         }
       </div>
-    </div>
+    </AppShell>
   );
 };
 

@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import LearningNav from '../components/LearningNav';
+import AppShell from '../components/AppShell';
 import { activityAPI, learningAPI } from '../services/api';
-import '../styles/learning-theme.css';
 import './Profile.css';
 
 // ── GitHub-style contribution graph ──────────────────────────────────────────
@@ -175,11 +174,10 @@ const Profile = () => {
   const initials = user?.username?.slice(0, 2).toUpperCase() ?? '??';
 
   return (
-    <div className="learn-root">
-      <LearningNav />
+    <AppShell activePage="My profile">
       <main className="profile-page">
         <header className="profile-page__header">
-          <h1 className="profile-page__title">Profile</h1>
+          <h1 className="profile-page__title">My profile</h1>
           <p className="profile-page__subtitle">Your learning progress and activity</p>
         </header>
 
@@ -254,7 +252,7 @@ const Profile = () => {
           )}
         </div>
       </main>
-    </div>
+    </AppShell>
   );
 };
 

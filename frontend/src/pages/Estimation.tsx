@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import LearningNav from '../components/LearningNav';
+import AppShell from '../components/AppShell';
 import IsoFlow from '../components/IsoFlow';
 import { estimationFlowMap } from '../components/flows/estimationFlows';
 import { learningAPI, quizAPI, activityAPI, type LearningModule, type QuizData, type QuizResult } from '../services/api';
@@ -649,25 +649,24 @@ const Estimation = () => {
   const canAccessSelected = !isLocked(selectedIdx);
 
   if (loading) return (
-    <div className="learn-root"><LearningNav />
+    <AppShell>
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh', flexDirection: 'column', gap: '1rem', background: 'var(--l-bg)' }}>
         <div className="rag-spinner" />
         <p style={{ color: 'var(--l-text-sec)' }}>Loading modules</p>
       </div>
-    </div>
+    </AppShell>
   );
 
   if (error) return (
-    <div className="learn-root"><LearningNav />
+    <AppShell>
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh', flexDirection: 'column', gap: '1rem', background: 'var(--l-bg)' }}>
         <p style={{ color: '#dc2626' }}>Error: {error}</p>
       </div>
-    </div>
+    </AppShell>
   );
 
   return (
-    <div className="learn-root">
-      {!quizActive && <LearningNav />}
+    <AppShell>
       <main className="caching-page est-page">
         {/* Hide breadcrumb and sidebar during active quiz */}
         {!quizActive && (
@@ -755,7 +754,7 @@ const Estimation = () => {
           </div>
         </div>
       </main>
-    </div>
+    </AppShell>
   );
 };
 

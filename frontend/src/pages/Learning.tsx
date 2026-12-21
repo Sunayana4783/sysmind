@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import LearningNav from '../components/LearningNav';
+import AppShell from '../components/AppShell';
 import '../styles/learning-theme.css';
 import './Learning.css';
 
@@ -58,8 +58,7 @@ const Learning = () => {
   };
 
   return (
-    <div className="learn-root">
-      <LearningNav />
+    <AppShell>
 
       <main className="learning-page">
         <header className="learning-page__header">
@@ -104,7 +103,7 @@ const Learning = () => {
           {toast}
         </div>
       )}
-    </div>
+    </AppShell>
   );
 };
 

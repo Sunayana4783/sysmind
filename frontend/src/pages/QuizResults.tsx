@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import LearningNav from '../components/LearningNav';
+import AppShell from '../components/AppShell';
 import { aiApi } from '../services/api';
 import '../styles/learning-theme.css';
 import './QuizResults.css';
@@ -83,20 +83,18 @@ export default function QuizResults() {
   }, [resultId]);
 
   if (loading) return (
-    <div className="learn-root">
-      <LearningNav />
+    <AppShell>
       <div className="qr-center"><div className="qr-spinner" /><p>Loading results...</p></div>
-    </div>
+    </AppShell>
   );
 
   if (error || !result) return (
-    <div className="learn-root">
-      <LearningNav />
+    <AppShell>
       <div className="qr-center">
         <p style={{ color: '#ef4444' }}>{error || 'Result not found.'}</p>
         <button className="qr-btn-primary" onClick={() => navigate('/weekly-quiz')}>Back to Quiz</button>
       </div>
-    </div>
+    </AppShell>
   );
 
   const cfg = GRADE_CONFIG[result.grade] ?? GRADE_CONFIG.F;
@@ -105,8 +103,7 @@ export default function QuizResults() {
   );
 
   return (
-    <div className="learn-root">
-      <LearningNav />
+    <AppShell>
       <div className="qr-page">
 
         {/* ── Hero Score Section ── */}
@@ -242,6 +239,6 @@ export default function QuizResults() {
           </div>
         </div>
       </div>
-    </div>
+    </AppShell>
   );
 }

@@ -1,7 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
-import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 import PublicRoute from './components/PublicRoute';
 import AdminRoute from './components/AdminRoute';
@@ -32,6 +31,9 @@ import Observability       from './pages/Observability';
 import Profile     from './pages/Profile';
 import WeeklyQuiz  from './pages/WeeklyQuiz';
 import QuizResults from './pages/QuizResults';
+import MyProgress  from './pages/MyProgress';
+import Achievements from './pages/Achievements';
+import ArchitectureLab from './pages/ArchitectureLab';
 
 // ── New user pages (lazy) ─────────────────────────────────────────────────────
 const FeedbackPage    = lazy(() => import('./pages/FeedbackPage'));
@@ -70,34 +72,11 @@ const App = () => (
   </BrowserRouter>
 );
 
-const LIGHT_PAGES = new Set([
-  '/profile', '/dashboard', '/login',
-  '/weekly-quiz', '/feedback', '/my-reports', '/notifications',
-]);
-
 const AppRoutes = () => {
   const { pathname } = useLocation();
 
-  const isLight = LIGHT_PAGES.has(pathname)
-    || pathname.startsWith('/learning')
-    || pathname.startsWith('/quiz-results')
-    || pathname.startsWith('/my-report')
-    || pathname.startsWith('/admin');
-
-  const hideDarkNav = isLight;
-
-  React.useEffect(() => {
-    document.documentElement.style.backgroundColor = isLight ? '#FAF9FC' : '#0a0a0f';
-    document.body.style.backgroundColor            = isLight ? '#FAF9FC' : '#0a0a0f';
-    return () => {
-      document.documentElement.style.backgroundColor = '';
-      document.body.style.backgroundColor = '';
-    };
-  }, [isLight]);
-
   return (
     <>
-      {!hideDarkNav && <Navbar />}
       {(pathname === '/login') && <AuthNav />}
 
       <Suspense fallback={<PageLoader />}>
@@ -112,6 +91,9 @@ const AppRoutes = () => {
 
           {/* ── User routes ── */}
           <Route path="/dashboard"   element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/architecture-lab" element={<ProtectedRoute><ArchitectureLab /></ProtectedRoute>} />
+          <Route path="/my-progress" element={<ProtectedRoute><MyProgress /></ProtectedRoute>} />
+          <Route path="/achievements" element={<ProtectedRoute><Achievements /></ProtectedRoute>} />
           <Route path="/profile"     element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/weekly-quiz" element={<ProtectedRoute><WeeklyQuiz /></ProtectedRoute>} />
           <Route path="/quiz-results/:resultId" element={<ProtectedRoute><QuizResults /></ProtectedRoute>} />

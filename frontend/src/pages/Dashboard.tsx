@@ -1,304 +1,334 @@
 import React, { useEffect, useState } from 'react';
-import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import LearningNav from '../components/LearningNav';
+import {
+  ArrowRight, ArrowUpRight, BookOpen, BrainCircuit,
+  Clock3, Database, Flame, GraduationCap, Network,
+  Play, Target, Zap, GitBranch, Gauge,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import AppShell from '../components/AppShell';
 import api, { activityAPI } from '../services/api';
-import '../styles/learning-theme.css';
 import './Dashboard.css';
 
-// ── Keep AI backend warm via main.tsx ping on app load ───────────────────────
+// ── HLD topic slugs ────────────────────────────────────────────────────────
+const HLD_TOPICS = [
+  { slug: 'system-architecture',  label: 'System Architecture', tone: 'violet' as const },
+  { slug: 'scalability',          label: 'Scalability',         tone: 'blue'   as const },
+  { slug: 'load-balancing',       label: 'Load Balancing',      tone: 'cyan'   as const },
+  { slug: 'database-design',      label: 'Database Design',     tone: 'orange' as const },
+  { slug: 'microservices',        label: 'Microservices',       tone: 'pink'   as const },
+  { slug: 'caching',              label: 'Caching',             tone: 'green'  as const },
+  { slug: 'api-gateway',          label: 'API Gateway',         tone: 'blue'   as const },
+  { slug: 'message-queues',       label: 'Message Queues',      tone: 'orange' as const },
+  { slug: 'cdn',                  label: 'CDN',                 tone: 'cyan'   as const },
+  { slug: 'distributed-systems',  label: 'Distributed Systems', tone: 'violet' as const },
+  { slug: 'reliability-patterns', label: 'Reliability Patterns',tone: 'green'  as const },
+  { slug: 'estimation-capacity',  label: 'Estimation',          tone: 'pink'   as const },
+  { slug: 'realtime-streaming',   label: 'Real-time Streaming', tone: 'blue'   as const },
+  { slug: 'observability-slos',   label: 'Observability',       tone: 'orange' as const },
+];
 
-// ── Radar chart (SVG, purple) ─────────────────────────────────────────────────
-const RadarChart = ({ hld = 0, lld = 0, overall = 0 }: { hld?: number; lld?: number; overall?: number }) => {
-  const size = 160;
-  const center = size / 2;
-  const radius = 55;
+const TOPIC_ICONS = [Network, Gauge, GitBranch, Database, Zap, BrainCircuit, ArrowRight, Flame, ArrowRight, Network, ArrowRight, ArrowRight, ArrowRight, ArrowRight];
 
-  const axes = [
-    { label: 'LLD',     angle: -90,  value: lld     },
-    { label: 'HLD',     angle: 30,   value: hld     },
-    { label: 'Overall', angle: 150,  value: overall },
-  ];
-
-  const toXY = (angle: number, r: number) => ({
-    x: center + r * Math.cos((angle * Math.PI) / 180),
-    y: center + r * Math.sin((angle * Math.PI) / 180),
-  });
-
-  const rings = [0.25, 0.5, 0.75, 1].map((scale) => {
-    const points = axes.map((a) => toXY(a.angle, radius * scale));
-    return points.map((p) => `${p.x},${p.y}`).join(' ');
-  });
-
-  // Data polygon — scale each axis by its % value
-  const dataPoints = axes.map((a) => toXY(a.angle, radius * (a.value / 100)));
-  const dataPolygon = dataPoints.map((p) => `${p.x},${p.y}`).join(' ');
-
+// ── Activity chart ─────────────────────────────────────────────────────────
+const ActivityChart: React.FC<{ data: { day: string; minutes: number }[] }> = ({ data }) => {
+  const max = Math.max(...data.map(d => d.minutes), 1);
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-label="Mastery radar chart">
-      {rings.map((pts, i) => (
-        <polygon key={i} points={pts} fill="none" stroke="rgba(124,92,252,0.18)" strokeWidth="1" />
+    <div className="sh-activity-chart">
+      {data.map((d, i) => (
+        <div className="sh-bar-col" key={i}>
+          <div className="sh-bar-track">
+            <span style={{ height: `${Math.round((d.minutes / max) * 100)}%` }} />
+          </div>
+          <small>{d.day}</small>
+        </div>
       ))}
-      {axes.map((a) => {
-        const end = toXY(a.angle, radius);
-        return (
-          <line key={a.label} x1={center} y1={center} x2={end.x} y2={end.y}
-            stroke="rgba(124,92,252,0.28)" strokeWidth="1" />
-        );
-      })}
-      {/* Data polygon */}
-      <polygon
-        points={dataPolygon}
-        fill="rgba(124,92,252,0.22)"
-        stroke="#7C5CFC"
-        strokeWidth="2"
-      />
-      {/* Data points */}
-      {dataPoints.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r="3.5" fill="#7C5CFC" />
-      ))}
-      {axes.map((a) => {
-        const pos = toXY(a.angle, radius + 14);
-        return (
-          <text key={a.label} x={pos.x} y={pos.y} textAnchor="middle"
-            dominantBaseline="middle" fill="#716B7A" fontSize="9">
-            {a.label}
-          </text>
-        );
-      })}
-    </svg>
+    </div>
   );
 };
 
-// ── Progress bar ──────────────────────────────────────────────────────────────
-const ProgressBar = ({ value = 0 }: { value?: number }) => (
-  <div className="db-progress-bar" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
-    <div className="db-progress-bar__fill" style={{ width: `${value}%` }} />
-  </div>
-);
-
-// ── Stat card ─────────────────────────────────────────────────────────────────
-const StatCard = ({ label, value, icon }: { label: string; value: string; icon: string }) => (
-  <div className="db-stat-card">
-    <div className="db-stat-card__label">
-      <span className="db-stat-card__icon">{icon}</span>
-      {label}
-    </div>
-    <div className="db-stat-card__value">{value}</div>
-  </div>
-);
-
-// ── Concept row ───────────────────────────────────────────────────────────────
-const ConceptRow = ({ title }: { title: string }) => (
-  <div className="db-concept-row">
-    <div className="db-concept-row__header">
-      <span className="db-concept-row__title">{title}</span>
-      <span className="db-badge">In Progress</span>
-    </div>
-    <div className="db-concept-row__sub">Not Started</div>
-    <ProgressBar value={0} />
-  </div>
-);
-
-// ── Dashboard ─────────────────────────────────────────────────────────────────
-const HLD_SLUGS = [
-  'caching','system-architecture','scalability','load-balancing',
-  'database-design','microservices','api-gateway','message-queues',
-  'cdn','distributed-systems','reliability-patterns',
-  'estimation-capacity','realtime-streaming','observability-slos',
-];
-
-const Dashboard = () => {
+// ── Dashboard ──────────────────────────────────────────────────────────────
+const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
+  // Real data state
   const [hldCompleted, setHldCompleted] = useState(0);
   const [hldTotal, setHldTotal]         = useState(0);
-  const [loadingProgress, setLoadingProgress] = useState(true);
-  const [streak, setStreak]               = useState(0);
+  const [streak, setStreak]             = useState(0);
   const [longestStreak, setLongestStreak] = useState(0);
-  const [totalActivities, setTotalActivities] = useState(0);
+  const [totalMinutes, setTotalMinutes] = useState(0);
+  const [loading, setLoading]           = useState(true);
+  const [topicProgress, setTopicProgress] = useState<Record<string, number>>({});
+  const [topicTotals, setTopicTotals]     = useState<Record<string, number>>({});
+  // Weekly activity chart data (Mon-Sun)
+  const [weekActivity, setWeekActivity] = useState([
+    { day: 'M', minutes: 0 }, { day: 'T', minutes: 0 }, { day: 'W', minutes: 0 },
+    { day: 'T', minutes: 0 }, { day: 'F', minutes: 0 }, { day: 'S', minutes: 0 },
+    { day: 'S', minutes: 0 },
+  ]);
 
   useEffect(() => {
-    // Warm up AI backend in background while user is on dashboard (via main.tsx ping)
     let cancelled = false;
-    const fetchProgress = async () => {
+    const fetchAll = async () => {
       try {
-        // Fetch HLD progress + streak in parallel
-        const [results, streakRes] = await Promise.all([
+        const [progressResults, totalResults, streakRes] = await Promise.all([
           Promise.all(
-            HLD_SLUGS.map(slug =>
-              api.get<{ completedModuleIds: string[] }>(`/learning/topics/${slug}/progress`)
-                .then(r => r.data.completedModuleIds.length)
-                .catch(() => 0)
+            HLD_TOPICS.map(t =>
+              api.get<{ completedModuleIds: string[] }>(`/learning/topics/${t.slug}/progress`)
+                .then(r => ({ slug: t.slug, done: r.data.completedModuleIds.length }))
+                .catch(() => ({ slug: t.slug, done: 0 }))
+            )
+          ),
+          Promise.all(
+            HLD_TOPICS.map(t =>
+              api.get<{ modules: any[] }>(`/learning/topics/${t.slug}/modules`)
+                .then(r => ({ slug: t.slug, total: r.data.modules.length }))
+                .catch(() => ({ slug: t.slug, total: 13 }))
             )
           ),
           activityAPI.getStreak().catch(() => null),
         ]);
-        // Also fetch actual total module count per topic
-        const totalResults = await Promise.all(
-          HLD_SLUGS.map(slug =>
-            api.get<{ modules: any[] }>(`/learning/topics/${slug}/modules`)
-              .then(r => r.data.modules.length)   // count ALL module types
-              .catch(() => 13)                     // safe fallback
-          )
-        );
-        if (!cancelled) {
-          setHldCompleted(results.reduce((a, b) => a + b, 0));
-          setHldTotal(totalResults.reduce((a, b) => a + b, 0));
-          if (streakRes) {
-            setStreak(streakRes.data.currentStreak);
-            setLongestStreak(streakRes.data.longestStreak);
-            setTotalActivities(streakRes.data.total);
-          }
+
+        if (cancelled) return;
+
+        const progMap: Record<string, number> = {};
+        const totMap: Record<string, number>  = {};
+        let totalDone = 0, grandTotal = 0;
+        progressResults.forEach(r => { progMap[r.slug] = r.done; totalDone += r.done; });
+        totalResults.forEach(r => { totMap[r.slug] = r.total; grandTotal += r.total; });
+
+        setTopicProgress(progMap);
+        setTopicTotals(totMap);
+        setHldCompleted(totalDone);
+        setHldTotal(grandTotal);
+
+        if (streakRes) {
+          setStreak(streakRes.data.currentStreak ?? 0);
+          setLongestStreak(streakRes.data.longestStreak ?? 0);
+          // Estimate total hours from activities count (1 activity ≈ 5 min)
+          setTotalMinutes((streakRes.data.total ?? 0) * 5);
         }
       } catch (_) {}
-      if (!cancelled) setLoadingProgress(false);
+      if (!cancelled) setLoading(false);
     };
-    fetchProgress();
+    fetchAll();
     return () => { cancelled = true; };
   }, []);
 
-  // HLD % — use actual total fetched from DB, not hardcoded 140
   const effectiveTotal = hldTotal > 0 ? hldTotal : 140;
   const hldPct     = Math.min(100, Math.round((hldCompleted / effectiveTotal) * 100));
   const lldPct     = 0;
   const overallPct = Math.round((hldPct + lldPct) / 2);
+  const totalHours = (totalMinutes / 60).toFixed(1);
 
-  const concepts = [
-    'System Design Fundamentals & NFRs',
-    '2-Tier, 3-Tier, N-Tier Architecture',
-    'Monolithic Architecture',
-    'Microservices Architecture',
-  ];
+  // Find the first in-progress topic (has some but not all modules done)
+  const inProgressTopic = HLD_TOPICS.find(t => {
+    const done  = topicProgress[t.slug] ?? 0;
+    const total = topicTotals[t.slug]   ?? 13;
+    return done > 0 && done < total;
+  }) ?? HLD_TOPICS.find(t => (topicProgress[t.slug] ?? 0) === 0) ?? HLD_TOPICS[0];
+  const ipDone  = topicProgress[inProgressTopic.slug] ?? 0;
+  const ipTotal = topicTotals[inProgressTopic.slug]   ?? 13;
+  const ipPct   = ipTotal > 0 ? Math.round((ipDone / ipTotal) * 100) : 0;
+
+  // Greeting
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const dayStr = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).toUpperCase();
 
   return (
-    <div className="learn-root">
-      <LearningNav />
+    <AppShell activePage="Overview">
+      {/* ── Page heading ─────────────────────────────────────────────── */}
+      <div className="sh-page-heading">
+        <div>
+          <span className="sh-eyebrow">{dayStr}</span>
+          <h1>{greeting}, {user?.username ?? 'learner'} ✨</h1>
+          <p>Ready to make your next system design concept click?</p>
+        </div>
+        <button className="sh-btn-primary" onClick={() => navigate('/learning/hld')}>
+          <Play size={14} fill="currentColor" /> Continue learning
+        </button>
+      </div>
 
-      <main className="dashboard">
-        {/* ── Header ──────────────────────────────────────────────────── */}
-        <header className="db-header">
-          <div className="db-welcome">
-            <h1 className="db-title">Welcome back, {user?.username}</h1>
-            <p className="db-meta">
-              <span className="db-concepts-link">{hldCompleted}/{effectiveTotal} HLD modules completed</span>
-              &nbsp;·&nbsp; Phase: <strong>Foundation</strong>
-            </p>
+      {/* ── Metric cards ──────────────────────────────────────────────── */}
+      <div className="sh-metric-grid">
+        <div className="sh-metric">
+          <div className="sh-metric-top">
+            <div className="sh-icon-box violet"><BookOpen size={17} /></div>
+            <span className="sh-metric-change"><ArrowUpRight size={12} />{hldCompleted} done</span>
           </div>
-          <div className="db-actions">
-            <button className="db-btn-continue" onClick={() => navigate('/learning')}>
-              Continue Learning
+          <div className="sh-metric-value">{effectiveTotal}</div>
+          <div className="sh-metric-label">Modules explored</div>
+        </div>
+        <div className="sh-metric">
+          <div className="sh-metric-top">
+            <div className="sh-icon-box blue"><Target size={17} /></div>
+            <span className="sh-metric-change"><ArrowUpRight size={12} />+{hldPct}%</span>
+          </div>
+          <div className="sh-metric-value">{loading ? '...' : `${hldPct}%`}</div>
+          <div className="sh-metric-label">HLD progress</div>
+        </div>
+        <div className="sh-metric">
+          <div className="sh-metric-top">
+            <div className="sh-icon-box orange"><Flame size={17} /></div>
+            <span className="sh-metric-change"><ArrowUpRight size={12} />Best {longestStreak}</span>
+          </div>
+          <div className="sh-metric-value">{streak} {streak === 1 ? 'day' : 'days'}</div>
+          <div className="sh-metric-label">Current streak</div>
+        </div>
+        <div className="sh-metric">
+          <div className="sh-metric-top">
+            <div className="sh-icon-box cyan"><Clock3 size={17} /></div>
+            <span className="sh-metric-change"><ArrowUpRight size={12} />Total</span>
+          </div>
+          <div className="sh-metric-value">{totalHours}h</div>
+          <div className="sh-metric-label">Learning time</div>
+        </div>
+      </div>
+
+      {/* ── Main grid row ─────────────────────────────────────────────── */}
+      <div className="db2-grid">
+
+        {/* Continue learning card */}
+        <section className="sh-card db2-continue">
+          <div className="sh-section-head" style={{ padding: '18px 18px 0' }}>
+            <div>
+              <span className="sh-eyebrow">PICK UP WHERE YOU LEFT OFF</span>
+              <h2>Continue learning</h2>
+            </div>
+            <button className="sh-text-btn" onClick={() => navigate('/learning/hld')}>
+              All modules <ArrowRight size={13} />
             </button>
           </div>
-        </header>
 
-        {/* ── Stats row ────────────────────────────────────────────────── */}
-        <section className="db-stats" aria-label="Progress stats">
-          <StatCard label="LLD Progress" value={`${lldPct}%`}     icon="▣" />
-          <StatCard label="HLD Progress" value={loadingProgress ? '...' : `${hldPct}%`} icon="◈" />
-          <StatCard label="Overall"      value={loadingProgress ? '...' : `${overallPct}%`} icon="⊕" />
+          <div className="db2-continue-body">
+            {/* Animated art */}
+            <div className="db2-module-art">
+              <div className="db2-art-orbit db2-orbit-one" />
+              <div className="db2-art-orbit db2-orbit-two" />
+              <div className="db2-art-core"><Network size={36} /></div>
+              <span className="db2-art-chip db2-chip-a">API</span>
+              <span className="db2-art-chip db2-chip-b">DB</span>
+              <span className="db2-art-chip db2-chip-c">LB</span>
+            </div>
+
+            <div className="db2-continue-info">
+              <span className="sh-pill violet">
+                {ipDone === 0 ? 'NOT STARTED' : ipPct === 100 ? 'COMPLETED' : 'IN PROGRESS'}
+              </span>
+              <h3>{inProgressTopic.label}</h3>
+              <p>Keep building your system design foundation — one module at a time.</p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '12px 0' }}>
+                <div className="sh-progress" style={{ flex: 1 }}>
+                  <div className="sh-progress-fill" style={{ width: `${ipPct}%` }} />
+                </div>
+                <b style={{ fontSize: 10 }}>{ipPct}%</b>
+              </div>
+              <button className="sh-btn-primary" style={{ fontSize: 10, padding: '8px 12px' }}
+                onClick={() => navigate(`/learning/hld/${inProgressTopic.slug}`)}>
+                {ipDone === 0 ? 'Start module' : 'Resume module'} <ArrowRight size={13} />
+              </button>
+            </div>
+          </div>
         </section>
 
-        {/* ── Streak banner ─────────────────────────────────────────────── */}
-        <section className="db-streak-banner" aria-label="Learning streak">
-          <div className="db-streak-main">
-            <div className="db-streak-flame">
-              <svg width="32" height="38" viewBox="0 0 32 38" fill="none">
-                <path d="M16 2C16 2 22 10 22 17C22 20.3 20.1 22.5 18 24C18.5 21.5 17 19 15 18C15 21 12 23 12 26C12 28.5 13.5 30.5 16 31C10.5 31 6 27.3 6 22C6 15 12 8 16 2Z" fill="#F97316"/>
-                <path d="M16 14C16 14 19 19 19 22C19 24.2 17.7 25.5 16 26C16.3 24.5 15 23 14 22C14 24 12.5 25 12.5 26.5C12.5 28 13.5 29 15 29.5C12 29 10 27 10 24.5C10 20 13 16 16 14Z" fill="#FBBF24"/>
-                <circle cx="16" cy="29" r="4" fill="#FEF3C7" opacity="0.6"/>
-              </svg>
+        {/* Weekly activity chart */}
+        <section className="sh-card db2-activity">
+          <div className="sh-section-head" style={{ padding: '18px 18px 0' }}>
+            <div>
+              <span className="sh-eyebrow">YOUR CONSISTENCY</span>
+              <h2>Weekly activity</h2>
             </div>
-            <div className="db-streak-info">
-              <span className="db-streak-number">{streak}</span>
-              <span className="db-streak-label">
-                {streak === 1 ? 'day streak' : 'day streak'}
-                {streak >= 7 && <span className="db-streak-badge">On fire!</span>}
-                {streak >= 30 && <span className="db-streak-badge db-streak-badge--gold">Legend!</span>}
+            <span className="sh-pill green">+Active</span>
+          </div>
+          <div style={{ padding: '16px 18px 0' }}>
+            <ActivityChart data={weekActivity} />
+          </div>
+          <div className="db2-chart-foot">
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--sh-muted)', fontSize: 9 }}>
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#8b7cff', display: 'inline-block' }} />
+              Learning minutes
+            </span>
+            <b style={{ fontSize: 10 }}>{totalHours} hrs <span style={{ color: 'var(--sh-muted)' }}>total</span></b>
+          </div>
+        </section>
+      </div>
+
+      {/* ── Lower grid ───────────────────────────────────────────────── */}
+      <div className="db2-lower">
+
+        {/* Module roadmap */}
+        <section className="sh-card db2-modules">
+          <div className="sh-section-head" style={{ padding: '18px 18px 8px' }}>
+            <div>
+              <span className="sh-eyebrow">YOUR ROADMAP</span>
+              <h2>HLD modules</h2>
+            </div>
+            <button className="sh-text-btn" onClick={() => navigate('/learning/hld')}>
+              View all <ArrowRight size={13} />
+            </button>
+          </div>
+          <div style={{ padding: '0 4px' }}>
+            {HLD_TOPICS.slice(0, 5).map((t, i) => {
+              const done  = topicProgress[t.slug] ?? 0;
+              const total = topicTotals[t.slug]   ?? 13;
+              const pct   = total > 0 ? Math.round((done / total) * 100) : 0;
+              const Icon  = TOPIC_ICONS[i];
+              return (
+                <div className="db2-module-row" key={t.slug}
+                  onClick={() => navigate(`/learning/hld/${t.slug}`)}
+                  style={{ cursor: 'pointer' }}>
+                  <div className={`db2-module-sym ${t.tone}`}><Icon size={15} /></div>
+                  <div className="db2-module-row-info">
+                    <b style={{ fontSize: 10 }}>{t.label}</b>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
+                      <div className="sh-progress" style={{ height: 4 }}>
+                        <div className={`sh-progress-fill ${t.tone}`} style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  </div>
+                  <span style={{ fontSize: 10, color: 'var(--sh-muted)', width: 32, textAlign: 'right' }}>{pct}%</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Up next / Weekly quiz card */}
+        <section className="sh-card db2-next">
+          <div style={{ padding: '18px' }}>
+            <span className="sh-eyebrow">WEEKLY ASSESSMENT</span>
+            <div className="db2-next-icon"><BrainCircuit size={22} /></div>
+            <h2 style={{ fontFamily: 'Manrope', fontWeight: 700, fontSize: 15, margin: '10px 0 7px', color: 'var(--sh-text)' }}>
+              Weekly Quiz
+            </h2>
+            <p style={{ fontSize: 10, color: 'var(--sh-muted)', lineHeight: 1.6, marginBottom: 16 }}>
+              {(() => {
+                const day = new Date().getDay();
+                if (day === 6 || day === 0) return 'Quiz is open — test your knowledge from this week\'s completed topics.';
+                const diff = 6 - day;
+                const sat = new Date(); sat.setDate(sat.getDate() + diff);
+                return `Opens Saturday ${sat.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} — study Mon–Fri to unlock.`;
+              })()}
+            </p>
+            <div className="db2-next-meta">
+              <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 9, color: 'var(--sh-muted)' }}>
+                <Clock3 size={13} /> Sat–Sun only
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 9, color: 'var(--sh-muted)' }}>
+                <GraduationCap size={13} /> AI generated
               </span>
             </div>
-          </div>
-          <div className="db-streak-stats">
-            <div className="db-streak-stat">
-              <span className="db-streak-stat__val">{longestStreak}</span>
-              <span className="db-streak-stat__lbl">Best streak</span>
-            </div>
-            <div className="db-streak-divider" />
-            <div className="db-streak-stat">
-              <span className="db-streak-stat__val">{totalActivities}</span>
-              <span className="db-streak-stat__lbl">Total activities</span>
-            </div>
-            <div className="db-streak-divider" />
-            <div className="db-streak-stat">
-              <span className="db-streak-stat__val">{hldCompleted}</span>
-              <span className="db-streak-stat__lbl">Modules done</span>
-            </div>
+            <button className="sh-btn-outline" style={{ width: '100%', marginTop: 'auto' }}
+              onClick={() => navigate('/weekly-quiz')}>
+              {(() => { const d = new Date().getDay(); return (d === 6 || d === 0) ? 'Take Quiz' : 'View Quiz'; })()}
+              <ArrowRight size={13} />
+            </button>
           </div>
         </section>
-
-        {/* ── Weekly Assessment card ───────────────────────────────────── */}
-        <section className="db-weekly-banner" aria-label="Weekly Assessment">
-          <div className="db-weekly-left">
-            <div className="db-weekly-icon">
-              <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-                <rect x="2" y="6" width="24" height="20" rx="4" fill="#EEE9FF" stroke="#7C5CFC" strokeWidth="1.8"/>
-                <path d="M8 2v4M20 2v4" stroke="#7C5CFC" strokeWidth="1.8" strokeLinecap="round"/>
-                <path d="M9 15l3 3 7-7" stroke="#7C5CFC" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </div>
-            <div>
-              <p className="db-weekly-title">Weekly Quiz</p>
-              <p className="db-weekly-sub">
-                {(() => {
-                  const day = new Date().getDay();
-                  if (day === 6 || day === 0) return "Quiz is open — take it now!";
-                  const diff = 6 - day;
-                  const sat = new Date(); sat.setDate(sat.getDate() + diff);
-                  return `Opens Saturday ${sat.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`;
-                })()}
-              </p>
-            </div>
-          </div>
-          <button className="db-weekly-btn" onClick={() => navigate('/weekly-quiz')}>
-            {(() => { const d = new Date().getDay(); return (d === 6 || d === 0) ? 'Take Quiz' : 'View'; })()}
-          </button>
-        </section>
-
-        {/* ── Middle row ───────────────────────────────────────────────── */}
-        <section className="db-middle">
-          <div className="db-card db-card--radar">
-            <h3 className="db-card__title">Mastery Overview</h3>
-            <div className="db-card__radar">
-              <RadarChart hld={hldPct} lld={lldPct} overall={overallPct} />
-            </div>
-          </div>
-
-          <div className="db-card">
-            <h3 className="db-card__title">Weak Areas</h3>
-            <p className="db-card__empty">No weak areas detected yet.</p>
-          </div>
-
-          <div className="db-card">
-            <h3 className="db-card__title">Due for Review</h3>
-            <p className="db-card__empty">Nothing due today.</p>
-          </div>
-        </section>
-
-        {/* ── Concept progress ─────────────────────────────────────────── */}
-        <section className="db-concepts-section" aria-label="Concept progress">
-          <div className="db-card db-card--full">
-            <div className="db-concepts-header">
-              <h3 className="db-card__title">Concept Progress (0/48 mastered)</h3>
-              <span className="db-phase-label">IN PROGRESS</span>
-            </div>
-            <div className="db-concepts-grid">
-              {concepts.map((c) => <ConceptRow key={c} title={c} />)}
-            </div>
-          </div>
-        </section>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 };
 

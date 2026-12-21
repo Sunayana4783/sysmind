@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import LearningNav from '../components/LearningNav';
+import AppShell from '../components/AppShell';
 import { feedbackAPI } from '../services/api';
 import '../styles/learning-theme.css';
 
@@ -56,27 +56,26 @@ const TicketView: React.FC = () => {
   };
 
   if (loading) return (
-    <div className="learn-root"><LearningNav />
+    <AppShell>
       <div style={{ display:'flex', justifyContent:'center', padding:'4rem' }}>
         <div style={{ width:36, height:36, border:'4px solid #EEE9FF', borderTopColor:'#7C5CFC', borderRadius:'50%', animation:'spin 0.75s linear infinite' }}/>
       </div>
-    </div>
+    </AppShell>
   );
   if (!ticket) return (
-    <div className="learn-root"><LearningNav />
+    <AppShell>
       <div style={{ maxWidth:600, margin:'2rem auto', padding:'0 1.25rem' }}>
         <p style={{ color:'#DC2626' }}>Ticket not found.</p>
         <button onClick={() => navigate('/my-reports')} style={{ color:'#7C5CFC', background:'none', border:'none', cursor:'pointer', fontWeight:700 }}>← Back to My Reports</button>
       </div>
-    </div>
+    </AppShell>
   );
 
   const statusColor = STATUS_COLORS[ticket.status] || '#6B7280';
   const isClosed = ['resolved', 'not_solved'].includes(ticket.status);
 
   return (
-    <div className="learn-root">
-      <LearningNav />
+    <AppShell>
       <div style={{ maxWidth:680, margin:'0 auto', padding:'2rem 1.25rem 3rem' }}>
 
         {/* Back */}
@@ -192,7 +191,7 @@ const TicketView: React.FC = () => {
           </div>
         )}
       </div>
-    </div>
+    </AppShell>
   );
 };
 
