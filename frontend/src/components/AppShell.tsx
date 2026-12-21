@@ -13,7 +13,7 @@ import {
   Activity, ArrowRight, Bell, BookOpen, BrainCircuit,
   ChevronDown, ChevronRight, CircleHelp, GraduationCap,
   LayoutDashboard, LifeBuoy, Menu, MoreHorizontal,
-  Search, Settings, ShieldCheck, Sparkles, Target,
+  Search, Settings, ShieldCheck, Sun, Moon, Target,
   Trophy, Users, Workflow, X, LogOut, FileText,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -238,7 +238,7 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
                   title={dark ? 'Switch to light' : 'Switch to dark'}
                   onClick={() => setDark(d => !d)}
                 >
-                  <Sparkles size={16} />
+                  {dark ? <Sun size={16} /> : <Moon size={16} />}
                 </button>
 
                 {/* Notifications */}

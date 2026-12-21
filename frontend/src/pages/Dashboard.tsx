@@ -159,7 +159,7 @@ const Dashboard: React.FC = () => {
       <div className="sh-page-heading">
         <div>
           <span className="sh-eyebrow">{dayStr}</span>
-          <h1>{greeting}, {user?.username ?? 'learner'} ✨</h1>
+          <h1>{greeting}, {user?.username ?? 'learner'}</h1>
           <p>Ready to make your next system design concept click?</p>
         </div>
         <button className="sh-btn-primary" onClick={() => navigate('/learning/hld')}>
