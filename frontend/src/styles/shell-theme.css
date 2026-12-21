@@ -219,6 +219,19 @@
   padding: 0 10px 6px;
   display: block;
   text-transform: uppercase;
+  /* Hide when sidebar is narrow (not hovered) */
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  max-width: 0;
+  transition: opacity 0.16s, max-width 0.22s;
+  pointer-events: none;
+}
+.sh-sidebar:hover .sh-nav-label {
+  opacity: 1;
+  max-width: 200px;
+  pointer-events: auto;
+  transition: opacity 0.2s 0.08s, max-width 0.22s;
 }
 .sh-nav-item {
   border: 0;
@@ -255,6 +268,12 @@
 
 /* Mobile close btn — hidden by default */
 .sh-mobile-close { margin-left: auto; display: none; }
+.sh-mobile-close-btn {
+  display: none;
+  position: absolute;
+  top: 12px;
+  right: 10px;
+}
 
 /* Sidebar bottom */
 .sh-sidebar-bottom { margin-top: auto; padding-top: 8px; overflow: hidden; }
@@ -568,7 +587,8 @@
   .sh-sidebar.open { left: 0; }
   .sh-scrim { display: block; }
   .sh-mobile-menu { display: grid; }
-  .sh-mobile-close { display: grid !important; }
+  .sh-mobile-close { display: grid; }
+  .sh-mobile-close-btn { display: grid; }
   .sh-topbar { padding: 0 14px; }
   .sh-content { padding: 20px 14px 36px; }
   .sh-metric-grid { grid-template-columns: repeat(2,1fr); }

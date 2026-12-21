@@ -145,19 +145,6 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
                 <b>sysmind</b>
                 <small>DESIGN · LEARN · BUILD</small>
               </div>
-              <button className="sh-icon-btn sh-mobile-close" onClick={() => setMobileOpen(false)}>
-                <X size={17} />
-              </button>
-            </div>
-
-            {/* Workspace badge */}
-            <div className="sh-workspace">
-              <div className="sh-avatar">{initials}</div>
-              <div className="sh-workspace-info">
-                <b>SysMind Workspace</b>
-                <small>{user?.email ?? 'Personal workspace'}</small>
-              </div>
-              <ChevronDown size={14} color="var(--sh-muted)" />
             </div>
 
             {/* Nav */}
@@ -221,6 +208,11 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
                 </button>
               </div>
             </div>
+
+            {/* Mobile close — shown only on mobile via CSS */}
+            <button className="sh-mobile-close-btn sh-icon-btn" onClick={() => setMobileOpen(false)}>
+              <X size={17} />
+            </button>
           </aside>
 
           {/* Mobile scrim */}
