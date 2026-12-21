@@ -82,9 +82,11 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
 
   // Apply theme to <html> so CSS vars kick in
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-    document.body.style.background = dark ? 'var(--sh-bg)' : 'var(--sh-bg)';
-    localStorage.setItem('sh_theme', dark ? 'dark' : 'light');
+    const theme = dark ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+    // Use the CSS variable itself so both themes get correct bg
+    document.body.style.background = 'var(--sh-bg)';
+    localStorage.setItem('sh_theme', theme);
   }, [dark]);
 
   // Auto-dismiss toast

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authAPI } from '../services/api';
-import '../styles/learning-theme.css';
+import '../styles/shell-theme.css';
 import './Auth.css';
 
 // ── Eye icon SVG ──────────────────────────────────────────────────────────────
@@ -31,6 +31,13 @@ const Login = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Apply saved theme on mount (login renders outside AppShell)
+  React.useEffect(() => {
+    const saved = localStorage.getItem('sh_theme') ?? 'dark';
+    document.documentElement.setAttribute('data-theme', saved);
+    document.body.style.background = 'var(--sh-bg)';
+  }, []);
 
   // ── Login form state ──────────────────────────────────────────────────────
   const [form, setForm] = useState({ email: '', password: '' });
