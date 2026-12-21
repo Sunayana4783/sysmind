@@ -29,9 +29,39 @@
   --sh-muted:     #6a788f;
   --sh-accent:    #6b52f5;
   --sh-accent2:   #4d74e8;
-  --sh-sidebar:   #1a2240;
+  --sh-sidebar:   #f0f2f8;   /* light sidebar in light mode */
   --sh-topbar-bg: rgba(238,240,247,0.95);
   color-scheme: light;
+}
+
+/* Light mode: sidebar text/icon colours need to flip since background is now light */
+[data-theme="light"] .sh-nav-item {
+  color: #4a5568;
+}
+[data-theme="light"] .sh-nav-item:hover {
+  background: rgba(107,82,245,0.08);
+  color: #1a2340;
+}
+[data-theme="light"] .sh-nav-item.active {
+  background: rgba(107,82,245,0.12);
+  color: #6b52f5;
+  box-shadow: inset 2px 0 0 #6b52f5;
+}
+[data-theme="light"] .sh-brand-mark {
+  background: linear-gradient(135deg, #6b52f5, #3b82f6);
+}
+[data-theme="light"] .sh-brand-text b { color: #1a2340; }
+[data-theme="light"] .sh-brand-text small { color: #6a788f; }
+[data-theme="light"] .sh-sidebar { border-right-color: #d8dce9; }
+[data-theme="light"] .sh-upgrade-card {
+  background: rgba(107,82,245,0.06);
+  border-color: rgba(107,82,245,0.15);
+}
+[data-theme="light"] .sh-user-mini { border-top-color: #d8dce9; }
+[data-theme="light"] .sh-nav-item:hover::after {
+  background: #f7f8fc;
+  color: #1a2340;
+  border-color: #d8dce9;
 }
 
 /* ── Shell reset ────────────────────────────────────────────────────── */

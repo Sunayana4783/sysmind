@@ -41,9 +41,9 @@ const TOPICS: { id: string; label: string; path: string; map: Record<string, Flo
 
 // ── SVG flow renderer ────────────────────────────────────────────────────────
 // Scales existing FlowDef positions into an SVG viewBox
-const NODE_W = 100;
-const NODE_H = 52;
-const PAD    = 24;
+const NODE_W = 118;
+const NODE_H = 56;
+const PAD    = 28;
 
 function computeViewBox(def: FlowDef) {
   const xs = def.nodes.map(n => n.position.x);
@@ -186,20 +186,25 @@ const FlowDiagram: React.FC<{
                 {n.icon(isActive, override)}
               </div>
             </foreignObject>
-            {/* Label */}
+            {/* Label — clipped so it never overflows the node box */}
+            <clipPath id={`clip-${n.id}`}>
+              <rect x={p.x + 38} y={p.y} width={NODE_W - 44} height={NODE_H} />
+            </clipPath>
             <text
-              x={p.x + 40} y={p.y + 20}
+              x={p.x + 40} y={p.y + 21}
               fontSize="10" fontWeight="700"
               fill={isActive ? '#edf1fa' : '#8898b8'}
               fontFamily="Manrope,sans-serif"
+              clipPath={`url(#clip-${n.id})`}
             >{n.label}</text>
             {n.sublabel && (
               <text
-                x={p.x + 40} y={p.y + 33}
+                x={p.x + 40} y={p.y + 35}
                 fontSize="8"
                 fill={isActive ? '#a8b8d8' : 'rgba(136,152,184,0.5)'}
                 fontFamily="DM Sans,sans-serif"
-              >{n.sublabel}</text>
+                clipPath={`url(#clip-${n.id})`}
+              >{n.sublabel.length > 16 ? n.sublabel.slice(0,15)+'…' : n.sublabel}</text>
             )}
           </g>
         );

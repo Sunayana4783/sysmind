@@ -75,7 +75,7 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [dark, setDark]           = useState(true);
+  const [dark, setDark]           = useState(() => localStorage.getItem('sh_theme') !== 'light');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toast, setToast]         = useState('');
   const [searchVal, setSearchVal] = useState('');
@@ -83,7 +83,8 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
   // Apply theme to <html> so CSS vars kick in
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-    document.body.style.background = dark ? '#0a0f1d' : '#f4f6fb';
+    document.body.style.background = dark ? 'var(--sh-bg)' : 'var(--sh-bg)';
+    localStorage.setItem('sh_theme', dark ? 'dark' : 'light');
   }, [dark]);
 
   // Auto-dismiss toast
