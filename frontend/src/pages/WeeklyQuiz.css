@@ -17,18 +17,18 @@
 .wq-title {
   font-size: 1.75rem;
   font-weight: 800;
-  color: var(--l-text);
+  color: var(--sh-text);
   letter-spacing: -0.03em;
   margin: 0 0 0.3rem;
 }
 .wq-subtitle {
   font-size: 0.9rem;
-  color: var(--l-text-sec);
+  color: var(--sh-muted);
   margin: 0;
 }
 .wq-week-badge {
-  background: var(--l-accent);
-  color: var(--l-primary);
+  background: rgba(124,92,252,0.1);
+  color: #7C5CFC;
   font-size: 0.8rem;
   font-weight: 700;
   padding: 0.4rem 1rem;
@@ -46,13 +46,13 @@
   min-height: 40vh;
 }
 .wq-hint {
-  color: var(--l-text-sec);
+  color: var(--sh-muted);
   font-size: 0.95rem;
 }
 .wq-spinner {
   width: 42px; height: 42px;
-  border: 4px solid var(--l-accent);
-  border-top-color: var(--l-primary);
+  border: 4px solid rgba(124,92,252,0.1);
+  border-top-color: #7C5CFC;
   border-radius: 50%;
   animation: wqSpin 0.75s linear infinite;
 }
@@ -70,14 +70,14 @@
 }
 
 .wq-empty-card {
-  background: var(--l-card);
-  border: 1.5px solid var(--l-border);
+  background: var(--sh-panel);
+  border: 1.5px solid var(--sh-line);
   border-radius: 20px;
   padding: 3rem 2rem;
   text-align: center;
   max-width: 520px;
   margin: 2rem auto;
-  box-shadow: var(--l-shadow);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.1);
 }
 .wq-empty-icon, .wq-check-icon {
   display: flex;
@@ -87,12 +87,12 @@
 .wq-empty-title {
   font-size: 1.3rem;
   font-weight: 800;
-  color: var(--l-text);
+  color: var(--sh-text);
   margin: 0 0 0.75rem;
 }
 .wq-empty-desc {
   font-size: 0.9rem;
-  color: var(--l-text-sec);
+  color: var(--sh-muted);
   line-height: 1.6;
   margin-bottom: 1.75rem;
 }
@@ -105,7 +105,7 @@
 
 /* ── Buttons ─────────────────────────────────────────────────────────────── */
 .wq-btn-primary {
-  background: var(--l-primary);
+  background: #7C5CFC;
   color: white;
   border: none;
   border-radius: 10px;
@@ -118,14 +118,14 @@
   align-items: center;
   gap: 0.4rem;
 }
-.wq-btn-primary:hover:not(:disabled) { background: var(--l-primary-h); }
+.wq-btn-primary:hover:not(:disabled) { background: #6847E8; }
 .wq-btn-primary:active:not(:disabled) { transform: scale(0.97); }
 .wq-btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .wq-btn-outline {
   background: transparent;
-  color: var(--l-primary);
-  border: 2px solid var(--l-border);
+  color: #7C5CFC;
+  border: 2px solid var(--sh-line);
   border-radius: 10px;
   padding: 0.72rem 1.5rem;
   font-size: 0.95rem;
@@ -134,8 +134,8 @@
   transition: border-color 0.15s, background 0.15s;
 }
 .wq-btn-outline:hover:not(:disabled) {
-  border-color: var(--l-primary);
-  background: var(--l-accent);
+  border-color: #7C5CFC;
+  background: rgba(124,92,252,0.1);
 }
 .wq-btn-outline:disabled { opacity: 0.45; cursor: not-allowed; }
 
@@ -185,30 +185,30 @@
 .wq-progress-track {
   flex: 1;
   height: 8px;
-  background: var(--l-border);
+  background: var(--sh-line);
   border-radius: 999px;
   overflow: hidden;
 }
 .wq-progress-fill {
   height: 100%;
-  background: var(--l-primary);
+  background: #7C5CFC;
   border-radius: 999px;
   transition: width 0.3s ease;
 }
 .wq-progress-label {
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--l-text-sec);
+  color: var(--sh-muted);
   white-space: nowrap;
 }
 
 /* ── Question card ───────────────────────────────────────────────────────── */
 .wq-question-card {
-  background: var(--l-card);
-  border: 1.5px solid var(--l-border);
+  background: var(--sh-panel);
+  border: 1.5px solid var(--sh-line);
   border-radius: 20px;
   padding: 2rem;
-  box-shadow: var(--l-shadow);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.1);
   position: relative;
 }
 .wq-question-meta {
@@ -221,16 +221,16 @@
 .wq-q-num {
   font-size: 0.8rem;
   font-weight: 800;
-  color: var(--l-primary);
-  background: var(--l-accent);
+  color: #7C5CFC;
+  background: rgba(124,92,252,0.1);
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
 }
 .wq-topic-badge {
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--l-text-sec);
-  background: #f4f4f5;
+  color: var(--sh-muted);
+  background: rgba(255,255,255,0.08);
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
 }
@@ -242,13 +242,13 @@
   text-transform: capitalize;
 }
 .wq-type-badge {
-  background: #f4f4f5;
-  color: var(--l-text-sec);
+  background: rgba(255,255,255,0.08);
+  color: var(--sh-muted);
 }
 .wq-question-text {
   font-size: 1.05rem;
   font-weight: 600;
-  color: var(--l-text);
+  color: var(--sh-text);
   line-height: 1.65;
   margin-bottom: 1.5rem;
 }
@@ -264,8 +264,8 @@
   display: flex;
   align-items: flex-start;
   gap: 0.875rem;
-  background: #fafafa;
-  border: 2px solid var(--l-border);
+  background: var(--sh-panel2, #1e2b47);
+  border: 2px solid var(--sh-line);
   border-radius: 12px;
   padding: 0.875rem 1rem;
   text-align: left;
@@ -273,18 +273,18 @@
   transition: border-color 0.15s, background 0.15s, transform 0.1s;
   width: 100%;
 }
-.wq-option:hover { border-color: var(--l-primary); background: var(--l-accent); }
+.wq-option:hover { border-color: #7C5CFC; background: rgba(124,92,252,0.1); }
 .wq-option:active { transform: scale(0.99); }
 .wq-option--selected {
-  border-color: var(--l-primary);
-  background: var(--l-accent);
+  border-color: #7C5CFC;
+  background: rgba(124,92,252,0.1);
 }
 .wq-opt-key {
   font-size: 0.82rem;
   font-weight: 800;
-  color: var(--l-primary);
-  background: white;
-  border: 1.5px solid var(--l-primary);
+  color: #7C5CFC;
+  background: var(--sh-panel, #1a2540);
+  border: 1.5px solid #7C5CFC;
   border-radius: 50%;
   width: 26px; height: 26px;
   display: flex;
@@ -294,12 +294,12 @@
   margin-top: 1px;
 }
 .wq-option--selected .wq-opt-key {
-  background: var(--l-primary);
+  background: #7C5CFC;
   color: white;
 }
 .wq-opt-text {
   font-size: 0.9rem;
-  color: var(--l-text);
+  color: var(--sh-text);
   line-height: 1.5;
   font-weight: 500;
 }
@@ -322,16 +322,16 @@
   top: 80px;
 }
 .wq-sidebar-card {
-  background: var(--l-card);
-  border: 1.5px solid var(--l-border);
+  background: var(--sh-panel);
+  border: 1.5px solid var(--sh-line);
   border-radius: 16px;
   padding: 1.25rem;
-  box-shadow: var(--l-shadow);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.1);
 }
 .wq-sidebar-title {
   font-size: 0.85rem;
   font-weight: 800;
-  color: var(--l-text);
+  color: var(--sh-text);
   margin: 0 0 1rem;
 }
 .wq-q-grid {
@@ -342,33 +342,33 @@
 }
 .wq-q-dot {
   aspect-ratio: 1;
-  border: 1.5px solid var(--l-border);
+  border: 1.5px solid var(--sh-line);
   border-radius: 8px;
-  background: white;
+  background: var(--sh-panel, #1a2540);
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--l-text-sec);
+  color: var(--sh-muted);
   cursor: pointer;
   transition: all 0.15s;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.wq-q-dot--done   { background: var(--l-accent); border-color: var(--l-primary); color: var(--l-primary); }
-.wq-q-dot--active { background: var(--l-primary); border-color: var(--l-primary); color: white; }
+.wq-q-dot--done   { background: rgba(124,92,252,0.1); border-color: #7C5CFC; color: #7C5CFC; }
+.wq-q-dot--active { background: #7C5CFC; border-color: #7C5CFC; color: white; }
 .wq-sidebar-stats {
   display: flex;
   justify-content: space-between;
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--l-text-sec);
+  color: var(--sh-muted);
 }
 
 .wq-topic-chip {
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--l-primary);
-  background: var(--l-accent);
+  color: #7C5CFC;
+  background: rgba(124,92,252,0.1);
   padding: 0.3rem 0.75rem;
   border-radius: 999px;
   margin-bottom: 0.4rem;
@@ -405,7 +405,7 @@
   padding: 0.6rem 1.5rem;
   font-size: 0.88rem;
   font-weight: 700;
-  color: #92400E;
+  color: #fbbf24;
 }
 .wq-fs-btn {
   background: #D97706;
@@ -458,14 +458,16 @@
   backdrop-filter: blur(4px);
 }
 .wq-flag-modal {
-  background: white;
+  background: var(--sh-panel, #1a2540);
+  border: 1px solid var(--sh-line, #273554);
   border-radius: 20px;
   padding: 2.5rem 2rem;
   max-width: 420px;
   width: 90%;
   text-align: center;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
   animation: wqModalIn 0.25s ease;
+  position: relative;
 }
 @keyframes wqModalIn {
   from { opacity: 0; transform: scale(0.92) translateY(16px); }
@@ -475,25 +477,26 @@
 .wq-flag-title {
   font-size: 1.3rem;
   font-weight: 800;
-  color: #DC2626;
+  color: #ef4444;
   margin: 0 0 0.75rem;
 }
 .wq-flag-desc {
   font-size: 0.9rem;
-  color: #374151;
+  color: var(--sh-text, #e2e8f4);
   line-height: 1.6;
   margin-bottom: 1rem;
 }
 .wq-flag-count {
   font-size: 0.85rem;
-  color: #6B7280;
+  color: var(--sh-muted, #8898b8);
   margin-bottom: 1.5rem;
   padding: 0.5rem 1rem;
-  background: #FEF2F2;
+  background: rgba(239,68,68,0.1);
+  border: 1px solid rgba(239,68,68,0.3);
   border-radius: 8px;
   display: inline-block;
 }
-.wq-flag-count strong { color: #DC2626; }
+.wq-flag-count strong { color: #ef4444; }
 .wq-flag-actions {
   display: flex;
   gap: 0.75rem;
@@ -505,7 +508,7 @@
 .wq-gen-note {
   margin-top: 0.875rem;
   font-size: 0.82rem;
-  color: var(--l-text-sec);
+  color: var(--sh-muted);
   line-height: 1.6;
   text-align: center;
   max-width: 340px;
@@ -535,7 +538,7 @@
 .wq-ready-card {
   max-width: 540px;
   margin: 2rem auto;
-  background: white;
+  background: var(--sh-panel, #1a2540);
   border-radius: 20px;
   border: 1.5px solid #E5E0EF;
   padding: 2.5rem 2rem;
@@ -550,12 +553,12 @@
 .wq-ready-title {
   font-size: 1.55rem;
   font-weight: 800;
-  color: #1E1B4B;
+  color: var(--sh-text);
   letter-spacing: -0.03em;
 }
 .wq-ready-meta {
   font-size: 0.88rem;
-  color: #6B7280;
+  color: var(--sh-muted);
   font-weight: 500;
 }
 
@@ -564,8 +567,8 @@
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  background: #FFFBEB;
-  border: 1.5px solid #FDE68A;
+  background: rgba(251,191,36,0.08);
+  border: 1px solid rgba(251,191,36,0.3);
   border-radius: 12px;
   padding: 1rem 1.1rem;
   text-align: left;
@@ -575,14 +578,14 @@
 .wq-notice-heading {
   font-size: 0.85rem;
   font-weight: 700;
-  color: #92400E;
+  color: #fbbf24;
   margin: 0 0 0.4rem;
 }
 .wq-notice-list {
   margin: 0;
   padding-left: 1.1rem;
   font-size: 0.82rem;
-  color: #78350F;
+  color: var(--sh-muted);
   line-height: 1.65;
 }
 .wq-btn-take {
@@ -696,6 +699,6 @@ html.wq-active .sh-main {
   transition: color 0.15s, background 0.15s;
 }
 .wq-flag-close:hover {
-  color: #374151;
+  color: var(--sh-text);
   background: #F3F4F6;
 }
