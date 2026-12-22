@@ -543,8 +543,9 @@ export default function WeeklyQuiz() {
           </div>
         )}
 
-        {/* ACTIVE QUIZ */}
+        {/* ACTIVE QUIZ — full viewport overlay covering sidebar */}
         {phase === 'quiz' && quiz && q && (
+          <div className="wq-quiz-overlay">
           <div className="wq-quiz-layout">
             <div className="wq-main">
               <div className="wq-progress-bar">
@@ -623,6 +624,7 @@ export default function WeeklyQuiz() {
                 </div>
               </div>
             </div>
+          </div>
           </div>
         )}
         </>)}

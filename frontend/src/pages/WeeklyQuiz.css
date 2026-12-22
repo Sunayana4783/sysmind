@@ -458,8 +458,8 @@
   backdrop-filter: blur(4px);
 }
 .wq-flag-modal {
-  background: var(--sh-panel, #1a2540);
-  border: 1px solid var(--sh-line, #273554);
+  background: #1a1a2e;
+  border: 1.5px solid #DC2626;
   border-radius: 20px;
   padding: 2.5rem 2rem;
   max-width: 420px;
@@ -482,17 +482,17 @@
 }
 .wq-flag-desc {
   font-size: 0.9rem;
-  color: var(--sh-text, #e2e8f4);
+  color: #e2e8f4;
   line-height: 1.6;
   margin-bottom: 1rem;
 }
 .wq-flag-count {
   font-size: 0.85rem;
-  color: var(--sh-muted, #8898b8);
+  color: #f87171;
   margin-bottom: 1.5rem;
   padding: 0.5rem 1rem;
-  background: rgba(239,68,68,0.1);
-  border: 1px solid rgba(239,68,68,0.3);
+  background: rgba(239,68,68,0.15);
+  border: 1px solid rgba(239,68,68,0.4);
   border-radius: 8px;
   display: inline-block;
 }
@@ -503,6 +503,28 @@
   justify-content: center;
   flex-wrap: wrap;
 }
+.wq-flag-actions .wq-btn-primary {
+  background: #7C5CFC;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 0.75rem 1.75rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wq-flag-actions .wq-btn-primary:hover { background: #6847E8; }
+.wq-flag-actions .wq-btn-outline {
+  background: transparent;
+  color: #e2e8f4;
+  border: 1.5px solid rgba(255,255,255,0.3);
+  border-radius: 10px;
+  padding: 0.72rem 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wq-flag-actions .wq-btn-outline:hover { border-color: #fff; }
 
 /* ── Generation note ─────────────────────────────────────────────────────── */
 .wq-gen-note {
@@ -701,4 +723,32 @@ html.wq-active .sh-main {
 .wq-flag-close:hover {
   color: var(--sh-text);
   background: #F3F4F6;
+}
+
+/* ── Full-viewport quiz overlay — covers sidebar completely ─────────────── */
+.wq-quiz-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: var(--sh-bg, #131c2e);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.wq-quiz-overlay .wq-quiz-layout {
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 3rem;
+  flex: 1;
+}
+/* Keep the question timer/header visible inside overlay */
+.wq-quiz-overlay .wq-quiz-top {
+  position: sticky;
+  top: 0;
+  background: var(--sh-bg, #131c2e);
+  z-index: 10;
+  padding: 0.75rem 0;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--sh-line, #273554);
 }
