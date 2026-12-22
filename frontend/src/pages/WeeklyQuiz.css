@@ -115,11 +115,17 @@
 /* Light */
 [data-theme="light"] .wq-option { background: #f0f2f8; }
 [data-theme="light"] .wq-option:hover { background: rgba(124,92,252,0.08); border-color: #7C5CFC; }
-[data-theme="light"] .wq-option--selected { background: rgba(124,92,252,0.1); border-color: #7C5CFC; }
+[data-theme="light"] .wq-option--selected {
+  background: #1a1060;
+  border-color: #1a1060;
+}
 /* Dark */
 [data-theme="dark"]  .wq-option { background: #1e2b47; }
 [data-theme="dark"]  .wq-option:hover { background: rgba(124,92,252,0.12); border-color: #7C5CFC; }
-[data-theme="dark"]  .wq-option--selected { background: rgba(124,92,252,0.18); border-color: #9d87ff; }
+[data-theme="dark"]  .wq-option--selected {
+  background: #ffffff;
+  border-color: #ffffff;
+}
 
 .wq-opt-key {
   font-size: 0.82rem; font-weight: 800; color: #7C5CFC;
@@ -130,12 +136,22 @@
 [data-theme="light"] .wq-opt-key { background: white; }
 [data-theme="dark"]  .wq-opt-key { background: #0f1724; }
 
-.wq-option--selected .wq-opt-key { background: #7C5CFC; color: white; border-color: #7C5CFC; }
+/* Selected — letter badge flips to match new bg */
+[data-theme="dark"]  .wq-option--selected .wq-opt-key {
+  background: #7C5CFC;
+  color: white;
+  border-color: #7C5CFC;
+}
+[data-theme="light"] .wq-option--selected .wq-opt-key {
+  background: #c5beff;
+  color: #1a1060;
+  border-color: #c5beff;
+}
 
 .wq-opt-text { font-size: 0.9rem; color: var(--sh-text); line-height: 1.5; font-weight: 500; }
-/* Selected option text — make bolder and clearly visible */
-[data-theme="light"] .wq-option--selected .wq-opt-text { color: #1a1060; font-weight: 700; }
-[data-theme="dark"]  .wq-option--selected .wq-opt-text { color: #d8d0ff; font-weight: 700; }
+/* Selected option text */
+[data-theme="light"] .wq-option--selected .wq-opt-text { color: #ffffff; font-weight: 700; }
+[data-theme="dark"]  .wq-option--selected .wq-opt-text { color: #1a1060; font-weight: 700; }
 
 /* ── Nav buttons ─────────────────────────────────────────────────────────── */
 .wq-nav-btns { display: flex; justify-content: space-between; gap: 1rem; }
