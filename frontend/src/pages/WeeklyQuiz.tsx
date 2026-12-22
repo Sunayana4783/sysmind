@@ -79,6 +79,13 @@ export default function WeeklyQuiz() {
   const [phase, setPhase]           = useState<Phase>('ready');
   const [quiz, setQuiz]             = useState<QuizData | null>(null);
   const [answers, setAnswers]       = useState<Record<number, string>>({});
+
+  // Hide the AppShell sidebar when quiz is active (fullscreen needs clean viewport)
+  useEffect(() => {
+    const inQuiz = phase === 'quiz' || phase === 'countdown';
+    document.documentElement.classList.toggle('wq-active', inQuiz);
+    return () => { document.documentElement.classList.remove('wq-active'); };
+  }, [phase]);
   const [current, setCurrent]       = useState(0);
   const [errorMsg, setErrorMsg]     = useState('');
   const [resultId, setResultId]     = useState('');
@@ -304,6 +311,11 @@ export default function WeeklyQuiz() {
       {showFlagPopup && (
         <div className="wq-flag-overlay">
           <div className="wq-flag-modal">
+            <button
+              className="wq-flag-close"
+              onClick={() => setShowFlagPopup(false)}
+              aria-label="Dismiss"
+            >✕</button>
             <div className="wq-flag-icon">
               <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
                 <circle cx="26" cy="26" r="26" fill="#FEE2E2"/>
