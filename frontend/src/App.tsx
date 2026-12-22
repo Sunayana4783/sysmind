@@ -103,7 +103,7 @@ const AppRoutes = () => {
           <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
 
           {/* ── Learning ── */}
-          <Route path="/learning"      element={<ProtectedRoute><Learning /></ProtectedRoute>} />
+          <Route path="/learning"      element={<Navigate to="/learning/hld" replace />} />
           <Route path="/learning/hld"  element={<ProtectedRoute><HLD /></ProtectedRoute>} />
           <Route path="/learning/hld/caching"              element={<ProtectedRoute><Caching /></ProtectedRoute>} />
           <Route path="/learning/hld/system-architecture"  element={<ProtectedRoute><SystemArchitecture /></ProtectedRoute>} />
@@ -133,7 +133,7 @@ const AppRoutes = () => {
           <Route path="/admin/profile"        element={<AdminRoute><AdminProfile /></AdminRoute>} />
           <Route path="/admin/settings"       element={<AdminRoute><AdminSettings /></AdminRoute>} />
           {/* Admin can also access learning modules */}
-          <Route path="/admin/learning"       element={<AdminRoute><Learning /></AdminRoute>} />
+          <Route path="/admin/learning"       element={<Navigate to="/admin/learning/hld" replace />} />
           <Route path="/admin/learning/hld"   element={<AdminRoute><HLD /></AdminRoute>} />
 
           <Route path="*" element={<Navigate to="/login" replace />} />

@@ -9,6 +9,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="screen-orientation" content="portrait" />
     <title>SysMind</title>
+    <!-- Apply saved theme before React mounts to prevent flash -->
+    <script>
+      (function(){
+        var t = localStorage.getItem('sh_theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.style.background = t === 'light' ? '#eef0f7' : '#131c2e';
+        document.body && (document.body.style.background = t === 'light' ? '#eef0f7' : '#131c2e');
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
