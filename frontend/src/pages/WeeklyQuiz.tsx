@@ -310,7 +310,7 @@ export default function WeeklyQuiz() {
       {/* FLAG POPUP */}
       {showFlagPopup && (
         <div className="wq-flag-overlay">
-          <div className="wq-flag-modal">
+          <div className="wq-flag-modal" style={{ background: '#0f172a', border: '2px solid #dc2626' }}>
             <button
               className="wq-flag-close"
               onClick={() => setShowFlagPopup(false)}
@@ -323,12 +323,12 @@ export default function WeeklyQuiz() {
                 <circle cx="26" cy="34" r="2.5" fill="#DC2626"/>
               </svg>
             </div>
-            <h2 className="wq-flag-title">Suspicious Activity Detected</h2>
-            <p className="wq-flag-desc">You exited fullscreen mode during the quiz.<br/>This has been recorded.</p>
-            <div className="wq-flag-count">Flag count: <strong>{flagCount}</strong></div>
+            <h2 className="wq-flag-title" style={{ color: '#ef4444' }}>Suspicious Activity Detected</h2>
+            <p className="wq-flag-desc" style={{ color: '#cbd5e1' }}>You exited fullscreen mode during the quiz.<br/>This has been recorded.</p>
+            <div className="wq-flag-count" style={{ color: '#fca5a5', background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)' }}>Flag count: <strong>{flagCount}</strong></div>
             <div className="wq-flag-actions">
-              <button className="wq-btn-primary" onClick={handleReturnToQuiz}>Return to Quiz</button>
-              <button className="wq-btn-outline" onClick={() => { setShowFlagPopup(false); navigate('/dashboard'); }}>
+              <button className="wq-btn-primary" style={{ background: '#7C5CFC', color: '#fff', border: 'none', padding: '0.75rem 1.75rem', borderRadius: 10, fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer' }} onClick={handleReturnToQuiz}>Return to Quiz</button>
+              <button className="wq-btn-outline" style={{ background: 'transparent', color: '#e2e8f4', border: '1.5px solid rgba(255,255,255,0.35)', padding: '0.72rem 1.5rem', borderRadius: 10, fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer' }} onClick={() => { setShowFlagPopup(false); navigate('/dashboard'); }}>
                 Exit Quiz
               </button>
             </div>
@@ -574,28 +574,45 @@ export default function WeeklyQuiz() {
                 <div className="wq-options">
                   {q.options.map(opt => {
                     const selected = answers[q.question_number] === opt.key;
+                    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                    const optStyle: React.CSSProperties = selected
+                      ? { background: isDark ? '#ffffff' : '#1a1060', borderColor: isDark ? '#ffffff' : '#1a1060' }
+                      : { background: isDark ? '#1e2b47' : '#ffffff', borderColor: isDark ? '#273554' : '#d1d5db' };
+                    const textStyle: React.CSSProperties = selected
+                      ? { color: isDark ? '#1a1060' : '#ffffff', fontWeight: 700 }
+                      : { color: isDark ? '#e2e8f4' : '#1a2340' };
+                    const keyStyle: React.CSSProperties = selected
+                      ? { background: isDark ? '#7C5CFC' : '#c5beff', color: isDark ? '#fff' : '#1a1060', borderColor: isDark ? '#7C5CFC' : '#c5beff' }
+                      : { background: isDark ? '#0f1724' : '#ffffff', color: '#7C5CFC', borderColor: '#7C5CFC' };
                     return (
                       <button
                         key={opt.key}
                         className={`wq-option${selected ? ' wq-option--selected' : ''}`}
+                        style={optStyle}
                         onClick={() => handleSelect(q.question_number, opt.key)}
                       >
-                        <span className="wq-opt-key">{opt.key}</span>
-                        <span className="wq-opt-text">{opt.text}</span>
+                        <span className="wq-opt-key" style={keyStyle}>{opt.key}</span>
+                        <span className="wq-opt-text" style={textStyle}>{opt.text}</span>
                       </button>
                     );
                   })}
                 </div>
 
                 <div className="wq-nav-btns">
-                  <button className="wq-btn-outline" disabled={current === 0}
-                    onClick={() => setCurrent(c => c - 1)}>Previous</button>
+                  <button className="wq-btn-outline"
+                    style={{ color: '#4a35d4', borderColor: '#c0bce8' }}
+                    disabled={current === 0}
+                    onClick={() => setCurrent(c => c - 1)}>&#63; Previous</button>
                   {current < totalQ - 1 ? (
-                    <button className="wq-btn-primary" onClick={() => setCurrent(c => c + 1)}>
-                      Next Question
+                    <button className="wq-btn-primary"
+                      style={{ background: '#7C5CFC', color: '#fff' }}
+                      onClick={() => setCurrent(c => c + 1)}>
+                      Next &#8594;
                     </button>
                   ) : (
-                    <button className="wq-btn-submit" onClick={handleSubmit} disabled={!allAnswered}>
+                    <button className="wq-btn-submit"
+                      style={{ background: '#22c55e', color: '#fff' }}
+                      onClick={handleSubmit} disabled={!allAnswered}>
                       Submit Quiz ({answeredCount}/{totalQ})
                     </button>
                   )}
