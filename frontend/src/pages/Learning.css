@@ -13,14 +13,14 @@
 .learning-page__title {
   font-size: 2rem;
   font-weight: 800;
-  color: var(--l-text);
+  color: var(--sh-text, #1a2340);
   margin-bottom: 0.5rem;
   letter-spacing: -0.03em;
 }
 
 .learning-page__subtitle {
   font-size: 1rem;
-  color: var(--l-text-sec);
+  color: var(--sh-muted, #6a788f);
 }
 
 /* ── Cards grid ──────────────────────────────────────────────────────────── */
@@ -32,8 +32,8 @@
 
 /* ── Individual card ─────────────────────────────────────────────────────── */
 .lcard {
-  background: var(--l-card);
-  border: 1.5px solid var(--l-border);
+  background: var(--sh-panel, #f7f8fc);
+  border: 1.5px solid var(--sh-line, #d1d5db);
   border-radius: 16px;
   padding: 2rem 1.5rem 1.5rem;
   display: flex;
@@ -49,19 +49,19 @@
 }
 
 .lcard--unlocked:hover {
-  border-color: var(--l-primary);
-  box-shadow: var(--l-shadow);
+  border-color: #7C5CFC;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
   transform: translateY(-2px);
 }
 
 .lcard--unlocked:focus {
-  outline: 2px solid var(--l-primary);
+  outline: 2px solid #7C5CFC;
   outline-offset: 2px;
 }
 
 .lcard--locked {
   cursor: pointer;
-  background: var(--l-locked-bg);
+  background: var(--sh-panel2, #f0f2f8);
   opacity: 0.72;
 }
 
@@ -82,34 +82,34 @@
 .lcard__title {
   font-size: 1.5rem;
   font-weight: 800;
-  color: var(--l-text);
+  color: var(--sh-text, #1a2340);
   margin-bottom: 0.2rem;
   letter-spacing: -0.02em;
 }
 
 .lcard--locked .lcard__title {
-  color: var(--l-locked-txt);
+  color: var(--sh-muted, #9ca3af);
 }
 
 .lcard__subtitle {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--l-primary);
+  color: #7C5CFC;
   margin-bottom: 0.75rem;
 }
 
 .lcard--locked .lcard__subtitle {
-  color: var(--l-locked-txt);
+  color: var(--sh-muted, #9ca3af);
 }
 
 .lcard__desc {
   font-size: 0.875rem;
-  color: var(--l-text-sec);
+  color: var(--sh-muted, #6a788f);
   line-height: 1.6;
 }
 
 .lcard--locked .lcard__desc {
-  color: var(--l-locked-txt);
+  color: var(--sh-muted, #9ca3af);
 }
 
 /* ── Tag ─────────────────────────────────────────────────────────────────── */
@@ -132,14 +132,14 @@
 
 .lcard__tag--locked {
   background: #F4F2F9;
-  color: var(--l-locked-txt);
+  color: var(--sh-muted, #9ca3af);
 }
 
 /* ── CTA ─────────────────────────────────────────────────────────────────── */
 .lcard__cta {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--l-primary);
+  color: #7C5CFC;
   transition: gap 0.15s;
 }
 

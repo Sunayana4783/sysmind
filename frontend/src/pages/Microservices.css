@@ -8,5 +8,5 @@
   text-overflow: ellipsis;
 }
 
-.caching-dropdown__chevron { font-size: 1.1rem; color: var(--l-text-sec); transform: rotate(90deg); transition: transform 0.2s ease; line-height:1; }
+.caching-dropdown__chevron { font-size: 1.1rem; color: var(--sh-muted, #6a788f); transform: rotate(90deg); transition: transform 0.2s ease; line-height:1; }
 .caching-dropdown__chevron--open { transform: rotate(270deg); }

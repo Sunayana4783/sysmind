@@ -325,24 +325,24 @@ export default function WeeklyQuiz() {
           backdropFilter: 'blur(4px)',
         }}>
           <div style={{
-            background: '#0f172a',
-            backgroundColor: '#0f172a',
-            border: '2px solid #dc2626',
+            background: '#EEE9FF',
+            backgroundColor: '#EEE9FF',
+            border: '2px solid #7C5CFC',
             borderRadius: 20,
             padding: '2.5rem 2rem',
             maxWidth: 420,
             width: '90%',
             textAlign: 'center',
-            boxShadow: '0 20px 60px rgba(0,0,0,0.6)',
+            boxShadow: '0 20px 60px rgba(124,92,252,0.25)',
             position: 'relative',
-            colorScheme: 'dark',
+            colorScheme: 'light',
             forcedColorAdjust: 'none',
           } as React.CSSProperties}>
             {/* Close button */}
             <button onClick={() => setShowFlagPopup(false)} style={{
               position: 'absolute', top: 12, right: 14,
               background: 'none', border: 'none',
-              color: '#64748b', fontSize: 18, cursor: 'pointer', lineHeight: 1,
+              color: '#374151', fontSize: 18, cursor: 'pointer', lineHeight: 1,
             }}>✕</button>
 
             {/* Icon */}
@@ -354,21 +354,21 @@ export default function WeeklyQuiz() {
               </svg>
             </div>
 
-            <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#ef4444', margin: '0 0 0.75rem' }}>
+            <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#dc2626', margin: '0 0 0.75rem' }}>
               Warning: Attempt Flagged
             </h2>
-            <p style={{ fontSize: '0.9rem', color: '#cbd5e1', lineHeight: 1.6, marginBottom: '1rem' }}>
+            <p style={{ fontSize: '0.9rem', color: '#24212B', lineHeight: 1.6, marginBottom: '1rem' }}>
               You switched away from this tab or window. This attempt has been flagged.
             </p>
             <div style={{
               display: 'inline-block', fontSize: '0.85rem', fontWeight: 700,
-              color: '#fca5a5', marginBottom: '1.5rem',
+              color: '#dc2626', marginBottom: '1.5rem',
               padding: '0.5rem 1rem',
-              background: 'rgba(239,68,68,0.15)',
-              border: '1px solid rgba(239,68,68,0.4)',
+              background: 'rgba(239,68,68,0.1)',
+              border: '1px solid rgba(239,68,68,0.3)',
               borderRadius: 8,
             }}>
-              Flag count: <strong style={{ color: '#ef4444' }}>{flagCount}</strong>
+              Flag count: <strong style={{ color: '#dc2626' }}>{flagCount}</strong>
             </div>
 
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -651,12 +651,12 @@ export default function WeeklyQuiz() {
 
                 <div className="wq-nav-btns">
                   <button className="wq-btn-outline"
-                    style={{ color: '#1a1060', borderColor: '#1a1060', fontWeight: 700 }}
+                    style={{ color: '#7C5CFC', borderColor: '#7C5CFC', fontWeight: 700 }}
                     disabled={current === 0}
                     onClick={() => setCurrent(c => c - 1)}>&#8592; Previous</button>
                   {current < totalQ - 1 ? (
                     <button className="wq-btn-primary"
-                      style={{ background: '#1a1060', color: '#ffffff', border: '2px solid #1a1060' }}
+                      style={{ background: '#7C5CFC', color: '#ffffff', border: '2px solid #7C5CFC' }}
                       onClick={() => setCurrent(c => c + 1)}>
                       Next &#8594;
                     </button>
