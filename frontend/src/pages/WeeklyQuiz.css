@@ -301,3 +301,24 @@
   .wq-question-card { padding: 1.25rem; }
   .wq-nav-btns { flex-direction: column; }
 }
+
+/* ── Force flag modal dark even in forced-colours / high-contrast mode ──── */
+.wq-flag-overlay > div {
+  background: #0f172a !important;
+  color: #e2e8f4 !important;
+  forced-color-adjust: none;
+}
+/* Next button always visible */
+.wq-nav-btns .wq-btn-primary {
+  background: #7C5CFC !important;
+  color: #ffffff !important;
+  border-color: #7C5CFC !important;
+}
+.wq-nav-btns .wq-btn-outline {
+  color: #4a35d4 !important;
+  border-color: #c0bce8 !important;
+}
+[data-theme="dark"] .wq-nav-btns .wq-btn-outline {
+  color: #c5beff !important;
+  border-color: #3a4668 !important;
+}

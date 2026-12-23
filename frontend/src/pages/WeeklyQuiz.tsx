@@ -326,6 +326,7 @@ export default function WeeklyQuiz() {
         }}>
           <div style={{
             background: '#0f172a',
+            backgroundColor: '#0f172a',
             border: '2px solid #dc2626',
             borderRadius: 20,
             padding: '2.5rem 2rem',
@@ -334,7 +335,9 @@ export default function WeeklyQuiz() {
             textAlign: 'center',
             boxShadow: '0 20px 60px rgba(0,0,0,0.6)',
             position: 'relative',
-          }}>
+            colorScheme: 'dark',
+            forcedColorAdjust: 'none',
+          } as React.CSSProperties}>
             {/* Close button */}
             <button onClick={() => setShowFlagPopup(false)} style={{
               position: 'absolute', top: 12, right: 14,
