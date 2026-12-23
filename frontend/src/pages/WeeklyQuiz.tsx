@@ -293,8 +293,17 @@ export default function WeeklyQuiz() {
     await enterFullscreen();
   };
 
-  // Derived
-  const totalQ = quiz?.questions.length ?? 0;
+  // Read theme once — used for quiz option styling
+  const [isDark, setIsDark] = React.useState(
+    () => document.documentElement.getAttribute('data-theme') !== 'light'
+  );
+  React.useEffect(() => {
+    const obs = new MutationObserver(() => {
+      setIsDark(document.documentElement.getAttribute('data-theme') !== 'light');
+    });
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => obs.disconnect();
+  }, []);
   const answeredCount = quiz
     ? quiz.questions.filter(q => !!answers[q.question_number]).length
     : 0;
@@ -614,7 +623,6 @@ export default function WeeklyQuiz() {
                 <div className="wq-options">
                   {q.options.map(opt => {
                     const selected = answers[q.question_number] === opt.key;
-                    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
                     const optStyle: React.CSSProperties = selected
                       ? { background: isDark ? '#ffffff' : '#1a1060', borderColor: isDark ? '#ffffff' : '#1a1060' }
                       : { background: isDark ? '#1e2b47' : '#ffffff', borderColor: isDark ? '#273554' : '#d1d5db' };
