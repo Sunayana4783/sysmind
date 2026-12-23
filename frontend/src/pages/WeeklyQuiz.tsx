@@ -373,13 +373,13 @@ export default function WeeklyQuiz() {
 
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
               <button onClick={handleReturnToQuiz} style={{
-                background: '#7C5CFC', color: '#fff', border: 'none',
+                background: '#7C5CFC', color: '#fff', border: '2px solid #7C5CFC',
                 borderRadius: 10, padding: '0.75rem 1.75rem',
                 fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer',
               }}>Return to Quiz</button>
               <button onClick={() => { setShowFlagPopup(false); navigate('/dashboard'); }} style={{
-                background: 'transparent', color: '#e2e8f4',
-                border: '1.5px solid rgba(255,255,255,0.35)',
+                background: '#1a1060', color: '#ffffff',
+                border: '2px solid #1a1060',
                 borderRadius: 10, padding: '0.72rem 1.5rem',
                 fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer',
               }}>Exit Quiz</button>
@@ -651,12 +651,12 @@ export default function WeeklyQuiz() {
 
                 <div className="wq-nav-btns">
                   <button className="wq-btn-outline"
-                    style={{ color: '#4a35d4', borderColor: '#c0bce8' }}
+                    style={{ color: '#1a1060', borderColor: '#1a1060', fontWeight: 700 }}
                     disabled={current === 0}
-                    onClick={() => setCurrent(c => c - 1)}>&#63; Previous</button>
+                    onClick={() => setCurrent(c => c - 1)}>&#8592; Previous</button>
                   {current < totalQ - 1 ? (
                     <button className="wq-btn-primary"
-                      style={{ background: '#7C5CFC', color: '#fff' }}
+                      style={{ background: '#1a1060', color: '#ffffff', border: '2px solid #1a1060' }}
                       onClick={() => setCurrent(c => c + 1)}>
                       Next &#8594;
                     </button>
