@@ -135,10 +135,14 @@ export default function WeeklyQuiz() {
     setIsFullscreen(false);
   };
 
+  // Use a ref to track submitting state so event handlers can read it synchronously
+  const isSubmittingRef = React.useRef(false);
+
   // Fullscreen exit detection (only during active quiz)
   useEffect(() => {
     if (phase !== 'quiz') return;
     const onFsChange = () => {
+      if (isSubmittingRef.current) return; // ignore during submit
       const inFs = !!(document.fullscreenElement || (document as any).webkitFullscreenElement);
       if (!inFs && isFullscreen) {
         setIsFullscreen(false);
@@ -159,6 +163,7 @@ export default function WeeklyQuiz() {
   useEffect(() => {
     if (phase !== 'quiz') return;
     const onVisibility = () => {
+      if (isSubmittingRef.current) return; // ignore during submit
       if (document.hidden) {
         setShowFlagPopup(true);
         setFlagCount(prev => prev + 1);
@@ -272,6 +277,9 @@ export default function WeeklyQuiz() {
       alert(`Please answer all questions. ${unanswered.length} question(s) unanswered.`);
       return;
     }
+    // Set isFullscreen false BEFORE exiting — prevents onFsChange from firing flag popup
+    setIsFullscreen(false);
+    isSubmittingRef.current = true;
     setPhase('submitting');
     await exitFullscreen();
     try {
