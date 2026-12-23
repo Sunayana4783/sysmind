@@ -33,8 +33,8 @@
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
     Ubuntu, Cantarell, sans-serif;
-  background-color: #FAF9FC;
-  color: var(--text-primary);
+  background-color: var(--sh-bg, #131c2e);
+  color: var(--sh-text, #e2e8f4);
   min-height: 100vh;
   line-height: 1.5;
 }
