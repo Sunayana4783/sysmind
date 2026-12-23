@@ -309,28 +309,68 @@ export default function WeeklyQuiz() {
 
       {/* FLAG POPUP */}
       {showFlagPopup && (
-        <div className="wq-flag-overlay">
-          <div className="wq-flag-modal" style={{ background: '#0f172a', border: '2px solid #dc2626' }}>
-            <button
-              className="wq-flag-close"
-              onClick={() => setShowFlagPopup(false)}
-              aria-label="Dismiss"
-            >✕</button>
-            <div className="wq-flag-icon">
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 99999,
+          background: 'rgba(0,0,0,0.75)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          backdropFilter: 'blur(4px)',
+        }}>
+          <div style={{
+            background: '#0f172a',
+            border: '2px solid #dc2626',
+            borderRadius: 20,
+            padding: '2.5rem 2rem',
+            maxWidth: 420,
+            width: '90%',
+            textAlign: 'center',
+            boxShadow: '0 20px 60px rgba(0,0,0,0.6)',
+            position: 'relative',
+          }}>
+            {/* Close button */}
+            <button onClick={() => setShowFlagPopup(false)} style={{
+              position: 'absolute', top: 12, right: 14,
+              background: 'none', border: 'none',
+              color: '#64748b', fontSize: 18, cursor: 'pointer', lineHeight: 1,
+            }}>✕</button>
+
+            {/* Icon */}
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
               <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
-                <circle cx="26" cy="26" r="26" fill="#FEE2E2"/>
-                <path d="M26 14v14" stroke="#DC2626" strokeWidth="3" strokeLinecap="round"/>
-                <circle cx="26" cy="34" r="2.5" fill="#DC2626"/>
+                <circle cx="26" cy="26" r="26" fill="rgba(239,68,68,0.15)"/>
+                <path d="M26 14v14" stroke="#ef4444" strokeWidth="3" strokeLinecap="round"/>
+                <circle cx="26" cy="34" r="2.5" fill="#ef4444"/>
               </svg>
             </div>
-            <h2 className="wq-flag-title" style={{ color: '#ef4444' }}>Suspicious Activity Detected</h2>
-            <p className="wq-flag-desc" style={{ color: '#cbd5e1' }}>You exited fullscreen mode during the quiz.<br/>This has been recorded.</p>
-            <div className="wq-flag-count" style={{ color: '#fca5a5', background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)' }}>Flag count: <strong>{flagCount}</strong></div>
-            <div className="wq-flag-actions">
-              <button className="wq-btn-primary" style={{ background: '#7C5CFC', color: '#fff', border: 'none', padding: '0.75rem 1.75rem', borderRadius: 10, fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer' }} onClick={handleReturnToQuiz}>Return to Quiz</button>
-              <button className="wq-btn-outline" style={{ background: 'transparent', color: '#e2e8f4', border: '1.5px solid rgba(255,255,255,0.35)', padding: '0.72rem 1.5rem', borderRadius: 10, fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer' }} onClick={() => { setShowFlagPopup(false); navigate('/dashboard'); }}>
-                Exit Quiz
-              </button>
+
+            <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#ef4444', margin: '0 0 0.75rem' }}>
+              Warning: Attempt Flagged
+            </h2>
+            <p style={{ fontSize: '0.9rem', color: '#cbd5e1', lineHeight: 1.6, marginBottom: '1rem' }}>
+              You switched away from this tab or window. This attempt has been flagged.
+            </p>
+            <div style={{
+              display: 'inline-block', fontSize: '0.85rem', fontWeight: 700,
+              color: '#fca5a5', marginBottom: '1.5rem',
+              padding: '0.5rem 1rem',
+              background: 'rgba(239,68,68,0.15)',
+              border: '1px solid rgba(239,68,68,0.4)',
+              borderRadius: 8,
+            }}>
+              Flag count: <strong style={{ color: '#ef4444' }}>{flagCount}</strong>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button onClick={handleReturnToQuiz} style={{
+                background: '#7C5CFC', color: '#fff', border: 'none',
+                borderRadius: 10, padding: '0.75rem 1.75rem',
+                fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer',
+              }}>Return to Quiz</button>
+              <button onClick={() => { setShowFlagPopup(false); navigate('/dashboard'); }} style={{
+                background: 'transparent', color: '#e2e8f4',
+                border: '1.5px solid rgba(255,255,255,0.35)',
+                borderRadius: 10, padding: '0.72rem 1.5rem',
+                fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer',
+              }}>Exit Quiz</button>
             </div>
           </div>
         </div>
