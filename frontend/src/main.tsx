@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
+// deploy-trigger: 20261222-final
 
 // ── Pre-warm AI backend the instant the app loads ─────────────────────────────
 // Render free tier sleeps after 15 min — this ping fires on first page load
