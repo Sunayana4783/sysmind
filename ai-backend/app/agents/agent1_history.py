@@ -78,10 +78,11 @@ async def run(user_id: str) -> dict:
         except Exception:
             module_oids.append(mid)
 
-    # Fetch only content-type modules (not quiz/failureCases/interview)
+    # Fetch modules that were completed — any type (content, quiz, failureCases, etc.)
+    # We use these only to find which topicSlugs were studied this week
     modules_col = db["modules"]
     completed_modules = await modules_col.find(
-        {"_id": {"$in": module_oids}, "type": "content"}
+        {"_id": {"$in": module_oids}}
     ).to_list(length=200)
 
     if not completed_modules:
@@ -91,6 +92,24 @@ async def run(user_id: str) -> dict:
             "topics":     [],
             "error":      "No content modules found for this week's completions.",
         }
+
+    # Get unique topicSlugs from completed modules
+    studied_slugs = list({mod.get("topicSlug", "") for mod in completed_modules if mod.get("topicSlug")})
+
+    # Now fetch only content-type modules for those topics (for question generation)
+    content_modules = await modules_col.find(
+        {"topicSlug": {"$in": studied_slugs}, "type": "content"}
+    ).to_list(length=500)
+
+    if not content_modules:
+        return {
+            "week_start": week_start_ist,
+            "week_end":   week_end_ist,
+            "topics":     [],
+            "error":      "No content modules found for this week's completions.",
+        }
+
+    completed_modules = content_modules
 
     # Group by topicSlug
     by_slug: dict = defaultdict(list)
