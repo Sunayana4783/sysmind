@@ -312,6 +312,9 @@ export default function WeeklyQuiz() {
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     return () => obs.disconnect();
   }, []);
+
+  // Derived
+  const totalQ = quiz?.questions.length ?? 0;
   const answeredCount = quiz
     ? quiz.questions.filter(q => !!answers[q.question_number]).length
     : 0;
