@@ -1,0 +1,40 @@
+name: Group Quiz Daily Activation
+
+# Runs every day at 00:05 IST (18:35 UTC previous day)
+# Activates lobby groups whose 3-day period has elapsed
+on:
+  schedule:
+    - cron: '35 18 * * *'   # 18:35 UTC = 00:05 IST
+  workflow_dispatch:         # manual trigger for testing
+
+jobs:
+  activate-groups:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake Python AI backend
+        run: |
+          curl -s --max-time 60 ${{ secrets.AI_BACKEND_URL }}/ping || true
+          echo "Waiting 20s for backend to wake..."
+          sleep 20
+
+      - name: Trigger group activation cron
+        run: |
+          RESPONSE=$(curl -s -w "\nHTTP_STATUS:%{http_code}" \
+            -X POST "${{ secrets.AI_BACKEND_URL }}/api/groups/cron-activate" \
+            -H "X-Cron-Secret: ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json" \
+            --max-time 60)
+
+          HTTP_STATUS=$(echo "$RESPONSE" | grep "HTTP_STATUS:" | cut -d: -f2)
+          BODY=$(echo "$RESPONSE" | grep -v "HTTP_STATUS:")
+
+          echo "Status: $HTTP_STATUS"
+          echo "Response: $BODY"
+
+          if [ "$HTTP_STATUS" != "200" ]; then
+            echo "ERROR: Activation cron failed with status $HTTP_STATUS"
+            exit 1
+          fi
+
+          echo "Group activation completed successfully"

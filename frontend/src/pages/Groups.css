@@ -1,0 +1,93 @@
+/* ── Groups page ─────────────────────────────────────────────────────────── */
+.grp-tabs {
+  display: flex; gap: 6px; margin-bottom: 20px; flex-wrap: wrap;
+}
+.grp-tab {
+  border: 1px solid var(--sh-line); background: var(--sh-panel);
+  color: var(--sh-muted); border-radius: 7px; padding: 7px 14px;
+  font: 500 11px 'DM Sans', sans-serif; cursor: pointer;
+  transition: all 0.15s; display: flex; align-items: center; gap: 6px;
+}
+.grp-tab:hover { border-color: var(--sh-accent); color: var(--sh-text); }
+.grp-tab.active { border-color: var(--sh-accent); background: rgba(147,133,255,0.1); color: #c5beff; font-weight: 600; }
+.grp-tab-count {
+  background: rgba(147,133,255,0.2); color: var(--sh-accent);
+  border-radius: 999px; padding: 1px 6px; font-size: 9px; font-weight: 700;
+}
+.grp-tab-count--red { background: rgba(239,68,68,0.15); color: #ef4444; }
+
+.grp-invite-badge {
+  background: rgba(239,68,68,0.12); color: #f87171;
+  border: 1px solid rgba(239,68,68,0.3); border-radius: 7px;
+  padding: 6px 12px; font-size: 10px; font-weight: 700;
+}
+
+/* Group card grid */
+.grp-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+.grp-card {
+  background: var(--sh-panel); border: 1px solid var(--sh-line);
+  border-radius: 12px; padding: 16px 18px; cursor: pointer;
+  transition: border-color 0.15s, transform 0.1s;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.grp-card:hover { border-color: var(--sh-accent); transform: translateY(-1px); }
+.grp-card--invite { cursor: default; }
+.grp-card--invite:hover { transform: none; border-color: var(--sh-line); }
+
+.grp-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.grp-card-name { font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 700; color: var(--sh-text); margin: 0; }
+.grp-status { font-size: 9px; font-weight: 800; letter-spacing: 0.8px; white-space: nowrap; }
+.grp-card-desc { font-size: 11px; color: var(--sh-muted); margin: 0; line-height: 1.5; }
+.grp-card-meta { display: flex; gap: 10px; }
+.grp-card-meta span { font-size: 10px; color: var(--sh-muted); background: var(--sh-line); padding: 2px 7px; border-radius: 4px; }
+.grp-card-topics { display: flex; gap: 5px; flex-wrap: wrap; }
+.grp-topic-chip {
+  font-size: 9px; font-weight: 600; color: var(--sh-accent);
+  background: rgba(147,133,255,0.1); padding: 2px 7px; border-radius: 4px;
+  text-transform: capitalize;
+}
+.grp-topic-chip--more { background: var(--sh-line); color: var(--sh-muted); }
+
+.grp-invite-actions { display: flex; gap: 8px; margin-top: 4px; }
+
+/* Empty state */
+.grp-empty { text-align: center; padding: 3rem 1rem; color: var(--sh-muted); }
+.grp-empty p { margin-bottom: 1rem; }
+.grp-center { display: flex; justify-content: center; align-items: center; min-height: 200px; }
+
+/* Create form */
+.grp-create-form { max-width: 580px; display: flex; flex-direction: column; gap: 18px; }
+.grp-error {
+  background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3);
+  color: #f87171; border-radius: 8px; padding: 10px 14px; font-size: 12px;
+}
+.grp-field { display: flex; flex-direction: column; gap: 6px; }
+.grp-field label { font-size: 10px; font-weight: 700; color: var(--sh-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.grp-field input, .grp-field select, .grp-field textarea {
+  background: var(--sh-panel); border: 1px solid var(--sh-line);
+  border-radius: 8px; padding: 9px 12px; font-size: 12px; color: var(--sh-text);
+  font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.15s;
+}
+.grp-field input:focus, .grp-field select:focus { border-color: var(--sh-accent); }
+.grp-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+.grp-topic-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+.grp-topic-toggle {
+  border: 1px solid var(--sh-line); background: var(--sh-panel);
+  color: var(--sh-muted); border-radius: 6px; padding: 5px 10px;
+  font: 500 10px 'DM Sans', sans-serif; cursor: pointer; transition: all 0.15s;
+}
+.grp-topic-toggle:hover { border-color: var(--sh-accent); color: var(--sh-text); }
+.grp-topic-toggle.selected {
+  border-color: var(--sh-accent); background: rgba(147,133,255,0.12);
+  color: #c5beff; font-weight: 600;
+}
+.grp-create-info {
+  background: rgba(147,133,255,0.06); border: 1px solid rgba(147,133,255,0.18);
+  border-radius: 9px; padding: 12px 14px; font-size: 11px; color: var(--sh-muted);
+  line-height: 1.6;
+}
+.grp-create-info strong { color: var(--sh-text); }

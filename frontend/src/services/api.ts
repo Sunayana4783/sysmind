@@ -225,3 +225,20 @@ export const aiApi = {
 };
 
 export default api;
+
+// ── Groups API ────────────────────────────────────────────────────────────────
+export const groupsAPI = {
+  create:        (data: { name: string; description?: string; topics: string[]; difficulty: string; durationDays: number }) =>
+    api.post('/groups', data),
+  list:          () => api.get('/groups'),
+  getInvites:    () => api.get('/groups/invites'),
+  get:           (id: string) => api.get(`/groups/${id}`),
+  delete:        (id: string) => api.delete(`/groups/${id}`),
+  getMembers:    (id: string) => api.get(`/groups/${id}/members`),
+  invite:        (id: string, username: string) => api.post(`/groups/${id}/invite`, { username }),
+  respond:       (id: string, action: 'accept' | 'decline') => api.post(`/groups/${id}/invite/respond`, { action }),
+  getTodayQuiz:  (id: string) => api.get(`/groups/${id}/quiz/today`),
+  submitQuiz:    (id: string, answers: Record<string, string>) => api.post(`/groups/${id}/quiz/submit`, { answers }),
+  getLeaderboard:(id: string) => api.get(`/groups/${id}/leaderboard`),
+  searchUsers:   (q: string) => api.get(`/groups/users/search?q=${encodeURIComponent(q)}`),
+};

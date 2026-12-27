@@ -40,6 +40,11 @@ const FeedbackPage    = lazy(() => import('./pages/FeedbackPage'));
 const MyReports       = lazy(() => import('./pages/MyReports'));
 const Notifications   = lazy(() => import('./pages/Notifications'));
 
+// ── Group Quiz pages (lazy) ───────────────────────────────────────────────────
+const Groups      = lazy(() => import('./pages/Groups'));
+const GroupDetail = lazy(() => import('./pages/GroupDetail'));
+const GroupQuiz   = lazy(() => import('./pages/GroupQuiz'));
+
 // ── Admin pages (lazy) ────────────────────────────────────────────────────────
 const AdminDashboard     = lazy(() => import('./pages/admin/AdminDashboard'));
 const TicketView         = lazy(() => import('./pages/TicketView'));
@@ -101,6 +106,11 @@ const AppRoutes = () => {
           <Route path="/my-reports"  element={<ProtectedRoute><MyReports /></ProtectedRoute>} />
           <Route path="/my-report/:ticketId" element={<ProtectedRoute><TicketView /></ProtectedRoute>} />
           <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
+
+          {/* ── Groups ── */}
+          <Route path="/groups"              element={<ProtectedRoute><Groups /></ProtectedRoute>} />
+          <Route path="/groups/:id"          element={<ProtectedRoute><GroupDetail /></ProtectedRoute>} />
+          <Route path="/groups/:id/quiz"     element={<ProtectedRoute><GroupQuiz /></ProtectedRoute>} />
 
           {/* ── Learning ── */}
           <Route path="/learning"      element={<Navigate to="/learning/hld" replace />} />

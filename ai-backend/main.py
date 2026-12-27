@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from app.routes.assessment import router as assessment_router
+from app.routes.groups     import router as groups_router
 from app.database import get_client
 
 scheduler = AsyncIOScheduler(timezone="Asia/Kolkata")
@@ -96,6 +97,7 @@ app.add_middleware(
 )
 
 app.include_router(assessment_router)
+app.include_router(groups_router)
 
 
 @app.get("/ping")

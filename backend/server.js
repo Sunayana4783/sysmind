@@ -13,6 +13,7 @@ const feedbackRoutes = require('./src/routes/feedback');
 const adminFeedbackRoutes = require('./src/routes/adminFeedback');
 const notificationRoutes  = require('./src/routes/notifications');
 const sessionRoutes  = require('./src/routes/sessions');
+const groupRoutes    = require('./src/routes/groups');
 
 const app = express();
 connectDB();
@@ -51,6 +52,7 @@ app.use('/api/admin/feedback',apiLimiter,  adminFeedbackRoutes);
 app.use('/api/feedback',      apiLimiter,  feedbackRoutes);
 app.use('/api/notifications', apiLimiter,  notificationRoutes);
 app.use('/api/sessions',      sessionRoutes);
+app.use('/api/groups',        apiLimiter,  groupRoutes);
 
 // Support both GET and HEAD for UptimeRobot keep-alive monitoring
 app.get('/api/health',  (req, res) => res.json({ status: 'ok' }));

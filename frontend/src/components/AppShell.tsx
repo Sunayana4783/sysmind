@@ -14,7 +14,7 @@ import {
   ChevronDown, ChevronRight, CircleHelp, GraduationCap,
   LayoutDashboard, LifeBuoy, Menu, MoreHorizontal,
   Search, Settings, ShieldCheck, Sun, Moon, Target,
-  Trophy, Users, Workflow, X, LogOut, FileText,
+  Trophy, Users, Workflow, X, LogOut, FileText, UsersRound,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import '../styles/shell-theme.css';
@@ -43,9 +43,10 @@ const NAV = [
   {
     label: 'Personal',
     items: [
-      { name: 'My progress',   Icon: Target,  path: '/my-progress' },
-      { name: 'Achievements',  Icon: Trophy,  path: '/achievements' },
-      { name: 'My profile',    Icon: Users,   path: '/profile' },
+      { name: 'My progress',   Icon: Target,      path: '/my-progress' },
+      { name: 'Achievements',  Icon: Trophy,      path: '/achievements' },
+      { name: 'Groups',        Icon: UsersRound,  path: '/groups' },
+      { name: 'My profile',    Icon: Users,       path: '/profile' },
     ],
   },
   {
@@ -120,6 +121,7 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
     if (p.startsWith('/weekly-quiz')) return 'Quizzes';
     if (p.startsWith('/my-progress'))  return 'My progress';
     if (p.startsWith('/achievements'))  return 'Achievements';
+    if (p.startsWith('/groups'))        return 'Groups';
     if (p.startsWith('/profile'))       return 'My profile';
     if (p.startsWith('/feedback'))      return 'Feedback';
     if (p.startsWith('/notifications')) return 'Notifications';
