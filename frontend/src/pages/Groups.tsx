@@ -69,7 +69,7 @@ const Groups: React.FC = () => {
       const id = (r.data as any).group._id;
       navigate(`/groups/${id}`);
     } catch (err: any) {
-      setCreateError(err?.response?.data?.message || 'Failed to create group');
+      setCreateError(err?.response?.data?.message || err?.message || `Error ${err?.response?.status}: Failed to create group`);
     } finally { setCreating(false); }
   };
 
