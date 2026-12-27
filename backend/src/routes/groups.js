@@ -1,3 +1,4 @@
+
 /**
  * Group Quiz Routes  —  /api/groups
  */
@@ -203,8 +204,11 @@ router.get('/:id/members', wrap(async (req, res) => {
 router.post('/:id/invite', wrap(async (req, res) => {
   const group = await Group.findById(req.params.id);
   if (!group) return res.status(404).json({ message: 'Group not found' });
-  if (String(group.createdBy) !== String(req.user._id))
-    return res.status(403).json({ message: 'Only the creator can invite' });
+
+  // Any accepted member can invite (not just creator)
+  const myMembership = await GroupMember.findOne({ group: group._id, user: req.user._id, status: 'accepted' });
+  if (!myMembership) return res.status(403).json({ message: 'You must be a member to invite' });
+
   if (group.status === 'completed')
     return res.status(400).json({ message: 'Group is already completed' });
   const { username } = req.body;
@@ -331,6 +335,42 @@ router.get('/:id/leaderboard', wrap(async (req, res) => {
     };
   }));
   res.json({ groupName: group.name, status: group.status, durationDays: group.durationDays, leaderboard: enriched });
+}));
+
+// ── Join by invite code ───────────────────────────────────────────────────────
+router.post('/join/:code', wrap(async (req, res) => {
+  const code  = (req.params.code || '').trim().toUpperCase();
+  if (!code) return res.status(400).json({ message: 'Invite code required' });
+
+  const group = await Group.findOne({ inviteCode: code });
+  if (!group) return res.status(404).json({ message: 'Invalid invite code — group not found' });
+
+  if (group.status === 'completed')
+    return res.status(400).json({ message: 'This group has already finished' });
+
+  // Check if already a member
+  const existing = await GroupMember.findOne({ group: group._id, user: req.user._id });
+  if (existing) {
+    if (existing.status === 'accepted') return res.status(400).json({ message: 'You are already in this group' });
+    if (existing.status === 'pending')  return res.status(400).json({ message: 'You already have a pending invite for this group' });
+    // Was declined before — allow re-join via code
+    existing.status   = 'accepted';
+    existing.joinedAt = new Date();
+    await existing.save();
+    return res.json({ message: `Joined "${group.name}"`, group });
+  }
+
+  // Check capacity
+  const count = await GroupMember.countDocuments({ group: group._id, status: 'accepted' });
+  if (count >= group.maxMembers)
+    return res.status(400).json({ message: `Group is full (max ${group.maxMembers} members)` });
+
+  await GroupMember.create({
+    group: group._id, user: req.user._id, role: 'member',
+    status: 'accepted', joinedAt: new Date(),
+  });
+
+  res.status(201).json({ message: `Joined "${group.name}"`, group });
 }));
 
 // ── Internal activation (called by Python cron) ───────────────────────────────

@@ -202,8 +202,8 @@ const GroupDetail: React.FC = () => {
       {/* Members tab */}
       {tab === 'members' && (
         <div className="gd-members">
-          {/* Invite panel (creator only, not completed) */}
-          {isCreator && group.status !== 'completed' && (
+          {/* Invite panel — any member can invite, not completed */}
+          {group.status !== 'completed' && (
             <div className="gd-invite-panel">
               <label className="gd-invite-label">Invite by username</label>
               <div className="gd-invite-row">

@@ -34,6 +34,11 @@ const Groups: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [tab,     setTab]     = useState<'my' | 'invites' | 'create'>('my');
 
+  // Join by code
+  const [codeInput,  setCodeInput]  = useState('');
+  const [codeJoining,setCodeJoining]= useState(false);
+  const [codeMsg,    setCodeMsg]    = useState('');
+
   // Create form
   const [form, setForm] = useState({
     name: '', description: '', topics: [] as string[],
@@ -84,6 +89,21 @@ const Groups: React.FC = () => {
     } catch {}
   };
 
+  const handleJoinByCode = async () => {
+    if (!codeInput.trim()) return;
+    setCodeJoining(true); setCodeMsg('');
+    try {
+      const r = await groupsAPI.joinByCode(codeInput);
+      const gid = (r.data as any).group._id;
+      const refreshed = await groupsAPI.list();
+      setGroups((refreshed.data as any).groups || []);
+      setCodeInput(''); setCodeMsg('');
+      navigate(`/groups/${gid}`);
+    } catch (err: any) {
+      setCodeMsg(err?.response?.data?.message || 'Invalid code');
+    } finally { setCodeJoining(false); }
+  };
+
   return (
     <AppShell activePage="Groups">
       <div className="sh-page-heading">
@@ -108,6 +128,22 @@ const Groups: React.FC = () => {
         <button className={`grp-tab${tab === 'create' ? ' active' : ''}`} onClick={() => setTab('create')}>
           + Create Group
         </button>
+      </div>
+
+      {/* Join by invite code — always visible */}
+      <div className="grp-join-code-row">
+        <input
+          value={codeInput}
+          onChange={e => { setCodeInput(e.target.value.toUpperCase()); setCodeMsg(''); }}
+          onKeyDown={e => e.key === 'Enter' && handleJoinByCode()}
+          placeholder="Enter invite code (e.g. A3F8C2)"
+          maxLength={8}
+          className="grp-join-code-input"
+        />
+        <button className="sh-btn-primary sm" disabled={!codeInput.trim() || codeJoining} onClick={handleJoinByCode}>
+          {codeJoining ? 'Joining…' : 'Join'}
+        </button>
+        {codeMsg && <span className="grp-join-code-msg">{codeMsg}</span>}
       </div>
 
       {/* My Groups */}

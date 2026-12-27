@@ -241,4 +241,5 @@ export const groupsAPI = {
   submitQuiz:    (id: string, answers: Record<string, string>) => api.post(`/groups/${id}/quiz/submit`, { answers }),
   getLeaderboard:(id: string) => api.get(`/groups/${id}/leaderboard`),
   searchUsers:   (q: string) => api.get(`/groups/users/search?q=${encodeURIComponent(q)}`),
+  joinByCode:    (code: string) => api.post(`/groups/join/${code.trim().toUpperCase()}`),
 };
