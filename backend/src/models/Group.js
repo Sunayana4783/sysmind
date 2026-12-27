@@ -56,18 +56,17 @@ const groupSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 // Auto-calculate lobby/quiz dates on save if not set
-groupSchema.pre('save', function (next) {
+groupSchema.pre('save', async function () {
   if (this.isNew && !this.lobbyEndsAt) {
-    const lobby = new Date(this.createdAt || Date.now());
+    const lobby = new Date(Date.now());
     lobby.setDate(lobby.getDate() + 3);
-    lobby.setHours(0, 0, 0, 0); // midnight IST-ish
+    lobby.setHours(0, 0, 0, 0);
     this.lobbyEndsAt  = lobby;
     this.quizStartsAt = lobby;
     const end = new Date(lobby);
     end.setDate(end.getDate() + this.durationDays);
     this.quizEndsAt = end;
   }
-  next();
 });
 
 module.exports = mongoose.model('Group', groupSchema);
