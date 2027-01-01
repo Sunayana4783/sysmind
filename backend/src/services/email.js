@@ -194,16 +194,11 @@ const sendInvitationEmail = async ({ to, username, inviteUrl }) => {
         Congratulations! You've been invited to join SysMind.
       </p>
       <p>
-        We're excited to have you explore new technologies, expand your knowledge,
-        and enjoy your learning journey with us.
-      </p>
-      <p>
-        SysMind is a system design learning platform covering High Level Design (HLD)
-        topics — from caching and load balancing to distributed systems and observability.
-        Each module includes interactive diagrams, mini-quizzes, and a weekly AI-generated assessment.
+        We're excited to have you on board. Click the button below to set up
+        your account and start your learning journey.
       </p>
       <p style="font-size:12px;color:#6b7280;margin-top:16px;">
-        Click the button below to set up your account. The link expires in <strong>72 hours</strong>.
+        The link expires in <strong>72 hours</strong>.
       </p>`,
     ctaText: 'Accept Invitation',
     ctaUrl: inviteUrl,
