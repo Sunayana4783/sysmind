@@ -276,7 +276,6 @@ const AppShell: React.FC<AppShellProps> = ({ children, activePage }) => {
             <footer className="sh-footer">
               <span>© 2026 SysMind</span>
               <span>Built to make system design visual.</span>
-              <span>MLRIT Student Project</span>
             </footer>
           </main>
 

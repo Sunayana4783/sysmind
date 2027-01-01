@@ -90,7 +90,7 @@ function buildEmail({
             <td style="background:#f9fafb;border-top:1px solid #e5e7eb;
                        padding:16px 36px;text-align:center;">
               <p style="margin:0;font-size:11px;color:#9ca3af;">
-                © 2026 SysMind · MLRIT Student Project
+                © 2026 SysMind
               </p>
               <p style="margin:4px 0 0;font-size:11px;color:#9ca3af;">
                 This is an automated email — please do not reply directly.
