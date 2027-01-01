@@ -86,7 +86,7 @@ async function main() {
   const client = new BrevoClient({ apiKey: process.env.BREVO_API_KEY });
 
   await client.transactionalEmails.sendTransacEmail({
-    subject: `You're invited to join SysMind — accept your invitation`,
+    subject: `Action required: Set up your SysMind account`,
     sender:  { name: 'SysMind', email: 'sunayanakatukam4@gmail.com' },
     to:      [{ email: TO_EMAIL, name: USERNAME }],
     htmlContent: buildEmailHtml({ username: USERNAME, inviteUrl, expiresAt }),
@@ -131,12 +131,13 @@ function buildEmailHtml({ username, inviteUrl, expiresAt }) {
           </p>
           <div style="font-size:14px;color:#4b5563;line-height:1.75;">
             <p style="font-size:16px;font-weight:700;color:#1f2937;margin:0 0 12px;">
-              Congratulations! You've been invited to join SysMind.
+              Your SysMind account is ready.
             </p>
-            <p>We're excited to have you on board. Click the button below to set up
-               your account and start your learning journey.</p>
+            <p>You have been granted access to SysMind. Click the button below
+               to set up your password and activate your account.</p>
             <p style="font-size:12px;color:#6b7280;margin-top:16px;">
-              The link expires on <strong>${expiryStr}</strong>.
+              This link expires on <strong>${expiryStr}</strong>.
+              If you did not expect this, you can safely ignore this email.
             </p>
           </div>
 
@@ -147,7 +148,7 @@ function buildEmailHtml({ username, inviteUrl, expiresAt }) {
                       text-decoration:none;padding:14px 36px;border-radius:8px;
                       font-size:15px;font-weight:700;letter-spacing:0.3px;
                       box-shadow:0 4px 14px rgba(124,92,252,0.35);">
-              Accept Invitation
+              Set Up My Account
             </a>
           </div>
         </td></tr>

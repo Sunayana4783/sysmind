@@ -187,23 +187,24 @@ const sendPasswordResetEmail = async ({ to, username, otp }) => {
 const sendInvitationEmail = async ({ to, username, inviteUrl }) => {
   await send({
     to, toName: username,
-    subject: `You're invited to join SysMind — accept your invitation`,
+    subject: `Action required: Set up your SysMind account`,
     greeting: `Hi <strong>${username}</strong>,`,
     bodyHtml: `
       <p style="font-size:16px;font-weight:700;color:#1f2937;margin:0 0 12px;">
-        Congratulations! You've been invited to join SysMind.
+        Your SysMind account is ready.
       </p>
       <p>
-        We're excited to have you on board. Click the button below to set up
-        your account and start your learning journey.
+        You have been granted access to SysMind. Click the button below
+        to set up your password and activate your account.
       </p>
       <p style="font-size:12px;color:#6b7280;margin-top:16px;">
-        The link expires in <strong>72 hours</strong>.
+        This link expires in <strong>72 hours</strong>. If you did not expect this,
+        you can safely ignore this email.
       </p>`,
-    ctaText: 'Accept Invitation',
+    ctaText: 'Set Up My Account',
     ctaUrl: inviteUrl,
     closing: 'Your learning journey starts here. Start exploring and enjoy learning with us!',
-    textContent: `Hi ${username},\n\nYou've been invited to join SysMind — a system design learning platform.\n\nAccept your invitation: ${inviteUrl}\n\nThis link expires in 72 hours.`,
+    textContent: `Hi ${username},\n\nYour SysMind account is ready. Set up your password here: ${inviteUrl}\n\nThis link expires in 72 hours.`,
   });
   console.log(`[email] Invitation sent → ${to}`);
 };
