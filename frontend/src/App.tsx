@@ -9,6 +9,7 @@ import AdminRoute from './components/AdminRoute';
 import SignUp    from './pages/SignUp';
 import Login     from './pages/Login';
 import AuthNav   from './components/AuthNav';
+import AcceptInvite from './pages/AcceptInvite';
 
 // ── Existing user pages ───────────────────────────────────────────────────────
 import Dashboard from './pages/Dashboard';
@@ -91,8 +92,9 @@ const AppRoutes = () => {
 
           {/* ── Auth ── */}
           {/* SIGNUP_HIDDEN: route kept but redirects to login — restore by changing Navigate to <PublicRoute><SignUp /></PublicRoute> */}
-          <Route path="/signup" element={<Navigate to="/login" replace />} />
-          <Route path="/login"  element={<PublicRoute><Login /></PublicRoute>} />
+          <Route path="/signup"        element={<Navigate to="/login" replace />} />
+          <Route path="/login"         element={<PublicRoute><Login /></PublicRoute>} />
+          <Route path="/accept-invite" element={<AcceptInvite />} />
 
           {/* ── User routes ── */}
           <Route path="/dashboard"   element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />

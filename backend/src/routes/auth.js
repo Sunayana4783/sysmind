@@ -1,9 +1,11 @@
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const User = require('../models/User');
-const { protect } = require('../middleware/auth');
-const { sendOTPEmail, sendPasswordResetEmail } = require('../services/email');
+const Invitation = require('../models/Invitation');
+const { protect, requireAdmin } = require('../middleware/auth');
+const { sendOTPEmail, sendPasswordResetEmail, sendInvitationEmail } = require('../services/email');
 
 const router = express.Router();
 
@@ -334,6 +336,202 @@ router.post(
       res.json({ message: 'Password reset successfully. You can now sign in.' });
     } catch (err) {
       console.error('Reset password error:', err);
+      res.status(500).json({ message: 'Server error. Please try again.' });
+    }
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/auth/invite
+// Admin creates a pre-registered user and sends a secure invitation link.
+// The plain token goes in the URL; only its SHA-256 hash is stored.
+// ─────────────────────────────────────────────────────────────────────────────
+router.post(
+  '/invite',
+  protect,
+  requireAdmin,
+  [
+    body('username').trim().isLength({ min: 3, max: 30 }).withMessage('Username must be 3–30 characters'),
+    body('email').isEmail().normalizeEmail().withMessage('Valid email required'),
+  ],
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(400).json({ message: errors.array()[0].msg });
+
+    const { username, email } = req.body;
+
+    try {
+      // Check for existing verified account
+      const existing = await User.findOne({ email });
+      if (existing && existing.isVerified) {
+        return res.status(409).json({ message: 'An active account with this email already exists.' });
+      }
+
+      // Create (or reuse) the user record — unverified, no password yet
+      let user = existing;
+      if (!user) {
+        // Temporary random password — user will set their own via the invite link
+        const tempPassword = crypto.randomBytes(24).toString('hex');
+        user = await User.create({
+          username,
+          email,
+          password: tempPassword,
+          isVerified: false,
+          role: 'user',
+          accountStatus: 'active',
+        });
+      }
+
+      // Invalidate any previous pending invitation for this user
+      await Invitation.deleteMany({ user: user._id, status: 'pending' });
+
+      // Generate cryptographically secure random token (32 bytes = 64 hex chars)
+      const plainToken = crypto.randomBytes(32).toString('hex');
+
+      // Hash it — only the hash is stored
+      const tokenHash = crypto.createHash('sha256').update(plainToken).digest('hex');
+
+      // Store invitation record (72-hour expiry)
+      const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
+      await Invitation.create({
+        user:      user._id,
+        tokenHash,
+        expiresAt,
+        status:    'pending',
+        invitedBy: req.user._id,
+      });
+
+      // Build invitation URL — plain token in query param, never the email
+      const frontendUrl = process.env.FRONTEND_URL || 'https://sysmind.vercel.app';
+      const inviteUrl   = `${frontendUrl}/accept-invite?token=${plainToken}`;
+
+      // Send invitation email (fire-and-forget; don't block response)
+      sendInvitationEmail({ to: email, username: user.username, inviteUrl }).catch(e =>
+        console.error('[invite] email send failed:', e.message)
+      );
+
+      res.status(201).json({
+        message: `Invitation sent to ${email}. Link expires in 72 hours.`,
+        // Return inviteUrl in non-production for testing; omit in production
+        ...(process.env.NODE_ENV !== 'production' && { inviteUrl }),
+      });
+    } catch (err) {
+      console.error('[invite] error:', err);
+      res.status(500).json({ message: 'Server error. Please try again.' });
+    }
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/auth/invite/validate?token=...
+// Validates the invitation token and returns the user's email for prefilling.
+// Never exposes the token itself or the hashed token in the response.
+// ─────────────────────────────────────────────────────────────────────────────
+router.get('/invite/validate', async (req, res) => {
+  const { token } = req.query;
+  if (!token) return res.status(400).json({ message: 'Invitation token is required.' });
+
+  try {
+    const tokenHash = crypto.createHash('sha256').update(String(token)).digest('hex');
+
+    const invitation = await Invitation.findOne({ tokenHash }).populate('user', 'email username isVerified');
+
+    if (!invitation) {
+      return res.status(404).json({ message: 'This invitation link is invalid.' });
+    }
+    if (invitation.status === 'accepted') {
+      return res.status(410).json({ message: 'This invitation has already been used.' });
+    }
+    if (new Date() > invitation.expiresAt) {
+      return res.status(410).json({ message: 'This invitation link has expired. Please ask for a new one.' });
+    }
+    if (!invitation.user) {
+      return res.status(404).json({ message: 'Invitation user not found.' });
+    }
+
+    // Return only what the frontend needs — email for prefill, nothing sensitive
+    res.json({
+      email:    invitation.user.email,
+      username: invitation.user.username,
+      expiresAt:invitation.expiresAt,
+    });
+  } catch (err) {
+    console.error('[invite/validate] error:', err);
+    res.status(500).json({ message: 'Server error. Please try again.' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/auth/invite/setup
+// Accepts the invitation: sets password, activates account, returns JWT.
+// Atomic — uses findOneAndUpdate to prevent double-acceptance race conditions.
+// ─────────────────────────────────────────────────────────────────────────────
+router.post(
+  '/invite/setup',
+  [
+    body('token').notEmpty().withMessage('Invitation token is required.'),
+    body('password')
+      .isLength({ min: 8 }).withMessage('Password must be at least 8 characters.')
+      .matches(/[A-Z]/).withMessage('Password must contain at least one uppercase letter.')
+      .matches(/[0-9]/).withMessage('Password must contain at least one number.'),
+    body('confirmPassword').notEmpty().withMessage('Please confirm your password.'),
+  ],
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(400).json({ message: errors.array()[0].msg });
+
+    const { token, password, confirmPassword } = req.body;
+
+    if (password !== confirmPassword) {
+      return res.status(400).json({ message: 'Passwords do not match.' });
+    }
+
+    try {
+      const tokenHash = crypto.createHash('sha256').update(String(token)).digest('hex');
+
+      // Atomic claim — sets status to 'accepted' only if currently 'pending'
+      // Prevents duplicate acceptance if two requests arrive simultaneously
+      const invitation = await Invitation.findOneAndUpdate(
+        {
+          tokenHash,
+          status:    'pending',
+          expiresAt: { $gt: new Date() },
+        },
+        {
+          $set: { status: 'accepted', acceptedAt: new Date() },
+        },
+        { new: true }
+      ).populate('user');
+
+      if (!invitation) {
+        // Could be: not found, already accepted, or expired
+        const check = await Invitation.findOne({ tokenHash });
+        if (!check)                        return res.status(404).json({ message: 'This invitation link is invalid.' });
+        if (check.status === 'accepted')   return res.status(410).json({ message: 'This invitation has already been used.' });
+        if (new Date() > check.expiresAt)  return res.status(410).json({ message: 'This invitation link has expired.' });
+        return res.status(400).json({ message: 'Unable to accept invitation. Please try again.' });
+      }
+
+      const user = await User.findById(invitation.user._id).select('+password');
+      if (!user) return res.status(404).json({ message: 'User not found.' });
+
+      // Set new password (pre-save hook in User model hashes it)
+      user.password      = password;
+      user.isVerified    = true;
+      user.accountStatus = 'active';
+      user.clearOTP();
+      await user.save();
+
+      // Issue JWT for automatic login — no manual sign-in required
+      const jwtToken = generateToken(user._id, user.role);
+
+      res.json({
+        message: 'Account set up successfully. Welcome to SysMind!',
+        token:   jwtToken,
+        user:    { _id: user._id, username: user.username, email: user.email, role: user.role },
+      });
+    } catch (err) {
+      console.error('[invite/setup] error:', err);
       res.status(500).json({ message: 'Server error. Please try again.' });
     }
   }
