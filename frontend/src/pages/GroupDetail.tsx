@@ -174,7 +174,13 @@ const GroupDetail: React.FC = () => {
         <div className="gd-leaderboard">
           {leaderboard.length === 0 ? (
             <div className="grp-empty">
-              <p>No scores yet. Quiz starts {group.status === 'lobby' ? 'after the lobby period' : 'today'}.</p>
+              <p>
+                {group.status === 'completed'
+                  ? 'No one attempted the quiz in this group.'
+                  : group.status === 'lobby'
+                  ? 'Quiz starts after the lobby period ends.'
+                  : 'No scores yet — be the first to take today\'s quiz!'}
+              </p>
             </div>
           ) : (
             <div className="gd-lb-table">
